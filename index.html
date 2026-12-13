@@ -1266,11 +1266,14 @@ function cfgExport(withData){
 }
 function cfgApply(txt){
  txt=String(txt).trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim();
- txt=txt.replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'");
+ if(/^\{\s*[“”]/.test(txt))txt=txt.replace(/[“”]/g,'"');
  let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Le bloc n\'est pas lisible ('+e.message+'). Vérifie qu\'il est copié en entier, de { à }.')}
  if(!o||typeof o!='object'||Array.isArray(o))throw new Error('Le bloc doit commencer par { et finir par }.');
  const N={...S},bad=[],ign=[];let n=0;
- for(const [k,v] of Object.entries(o)){
+ const hx=x=>typeof x=='string'&&/^[0-9a-f]{6}$/i.test(x.trim())?'#'+x.trim():(typeof x=='string'?x.trim():x);
+ for(let [k,v] of Object.entries(o)){
+  if(typeof DEF[k]=='string'&&isHex(DEF[k]))v=hx(v);
+  if(k=='fixed'&&v&&typeof v=='object')v=Object.fromEntries(Object.entries(v).map(([a,b])=>[a,hx(b)]));
   if(k=='data'||k=='mapping')continue;
   if(!(k in DEF)){ign.push(k);continue}
   const d=DEF[k],el=document.getElementById(k);
@@ -1279,7 +1282,7 @@ function cfgApply(txt){
    if(!ev||ev.some(e=>!e)){bad.push(k);continue}N.events=ev;n++;continue}
   if(k=='fixed'){if(!v||typeof v!='object'||Array.isArray(v)||Object.values(v).some(x=>!isHex(x))){bad.push(k);continue}N.fixed={...v};n++;continue}
   if(typeof d=='number'){const x=Number(v);if(!isFinite(x)){bad.push(k);continue}
-   let y=x;if(el&&el.min!=='')y=Math.max(+el.min,y);if(el&&el.max!=='')y=Math.min(+el.max,y);
+   let y=x;if(el&&el.type=='range'){y=Math.max(+el.min,Math.min(+el.max,y))}
    if(el&&el.tagName=='SELECT'&&![...el.options].some(op=>+op.value==y)){bad.push(k);continue}N[k]=y;n++;continue}
   if(typeof d=='boolean'){if(typeof v!='boolean'){bad.push(k);continue}N[k]=v;n++;continue}
   if(typeof d=='string'){if(typeof v!='string'){bad.push(k);continue}
@@ -1454,9 +1457,13 @@ function b64e(str){const b=new TextEncoder().encode(str);let bin='';for(const x 
 function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
 function urlConfig(){
  let qs;try{qs=new URLSearchParams(location.search)}catch(e){return null}
- const c=qs.get('c'),raw=qs.get('config');
- if(!c&&!raw)return null;
- return {txt:c?b64d(c):raw,auto:qs.get('auto')!=='0'};
+ let auto=qs.get('auto')!=='0';
+ const c=qs.get('c');if(c)return {txt:b64d(c),auto};
+ const h=location.href,m0=h.match(/[?&]config=/);if(!m0)return null;
+ let raw=h.slice(m0.index+m0[0].length);
+ const m=raw.match(/&auto=([01])$/);if(m){auto=m[1]!=='0';raw=raw.slice(0,-m[0].length)}
+ try{raw=decodeURIComponent(raw)}catch(e){raw=raw.replace(/(%[0-9a-f]{2})+/gi,x=>{try{return decodeURIComponent(x)}catch(_){return x}})}
+ return {txt:raw,auto};
 }
 if(PUBLIC){$('#cfg-link').classList.remove('hide');
  $('#cfg-link').addEventListener('click',async()=>{const u=location.origin+location.pathname+'?c='+b64e(JSON.stringify(JSON.parse(cfgExport($('#cfg-data').checked))));$('#cfg').value=u;
