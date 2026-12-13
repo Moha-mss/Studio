@@ -1098,9 +1098,10 @@ function drawRace(c,W,H,q,TH,w){
  c.fillText(M.times[f<0.5?i:j],L.x+L.w,L.y+L.h-8*u);
  const {ticks,step}=nice(0,xmax,4);
  c.font=`500 ${28*u*ts}px ${FONT}`;c.textAlign='center';
- for(const v of ticks){if(v>xmax)continue;const X=bx+v/xmax*bmax;
+ const tw=Math.max(...ticks.map(v=>c.measureText(tickFmt(v,step)).width)),every=Math.max(1,Math.ceil((tw+16*u)/(step/xmax*bmax)));
+ ticks.forEach((v,ti)=>{if(v>xmax)return;const X=bx+v/xmax*bmax;
   c.fillStyle=TH.grid;c.fillRect(X-1*u,y0-6*u,2*u,L.y+L.h-y0+6*u);
-  if(v>0){c.fillStyle=TH.muted;c.fillText(tickFmt(v,step),X,y0-14*u)}}
+  if(v>0&&ti%every==0){c.fillStyle=TH.muted;c.fillText(tickFmt(v,step),X,y0-14*u)}});
  bars.sort((a,b)=>b.pos-a.pos);
  const pal=palette();
  for(const b of bars){
@@ -1257,6 +1258,126 @@ $('#fx-add').addEventListener('click',()=>{const id=$('#fx-id').value,col=$('#fx
 $('#bg-sw').replaceChildren(...BGS.map(([n,a,b])=>{const bt=document.createElement('button');bt.type='button';bt.setAttribute('aria-label','Fond '+n);bt.title=n;
  bt.style.background=`linear-gradient(135deg,${a},${b})`;bt.addEventListener('click',()=>{S.bg1=a;S.bg2=b;syncUI();render();persist()});return bt}));
 
+// ---------- built-in datasets ----------
+const ISO={AFG:['Afghanistan','AF'],DZA:['Algérie','DZ'],DEU:['Allemagne','DE'],AGO:['Angola','AO'],SAU:['Arabie saoudite','SA'],ARG:['Argentine','AR'],AUS:['Australie','AU'],AUT:['Autriche','AT'],BGD:['Bangladesh','BD'],BEL:['Belgique','BE'],BRA:['Brésil','BR'],CMR:['Cameroun','CM'],CAN:['Canada','CA'],CHL:['Chili','CL'],CHN:['Chine','CN'],COL:['Colombie','CO'],KOR:['Corée du Sud','KR'],CIV:["Côte d'Ivoire",'CI'],CUB:['Cuba','CU'],DNK:['Danemark','DK'],EGY:['Égypte','EG'],ARE:['Émirats arabes unis','AE'],ESP:['Espagne','ES'],USA:['États-Unis','US'],ETH:['Éthiopie','ET'],FIN:['Finlande','FI'],FRA:['France','FR'],GRC:['Grèce','GR'],HUN:['Hongrie','HU'],IND:['Inde','IN'],IDN:['Indonésie','ID'],IRQ:['Irak','IQ'],IRN:['Iran','IR'],IRL:['Irlande','IE'],ISR:['Israël','IL'],ITA:['Italie','IT'],JPN:['Japon','JP'],KAZ:['Kazakhstan','KZ'],KEN:['Kenya','KE'],KWT:['Koweït','KW'],LBN:['Liban','LB'],MYS:['Malaisie','MY'],MAR:['Maroc','MA'],MEX:['Mexique','MX'],NGA:['Nigeria','NG'],NOR:['Norvège','NO'],NZL:['Nouvelle-Zélande','NZ'],PAK:['Pakistan','PK'],NLD:['Pays-Bas','NL'],PER:['Pérou','PE'],PHL:['Philippines','PH'],POL:['Pologne','PL'],PRT:['Portugal','PT'],QAT:['Qatar','QA'],COD:['RD Congo','CD'],CZE:['Tchéquie','CZ'],ROU:['Roumanie','RO'],GBR:['Royaume-Uni','GB'],RUS:['Russie','RU'],SEN:['Sénégal','SN'],SGP:['Singapour','SG'],ZAF:['Afrique du Sud','ZA'],SWE:['Suède','SE'],CHE:['Suisse','CH'],TWN:['Taïwan','TW'],TZA:['Tanzanie','TZ'],THA:['Thaïlande','TH'],TUN:['Tunisie','TN'],TUR:['Turquie','TR'],UKR:['Ukraine','UA'],VEN:['Venezuela','VE'],VNM:['Viêt Nam','VN'],LUX:['Luxembourg','LU'],ISL:['Islande','IS'],SRB:['Serbie','RS'],HRV:['Croatie','HR'],BGR:['Bulgarie','BG'],SVK:['Slovaquie','SK'],SVN:['Slovénie','SI'],GHA:['Ghana','GH'],MLI:['Mali','ML'],OMN:['Oman','OM'],UZB:['Ouzbékistan','UZ'],MMR:['Birmanie','MM'],LKA:['Sri Lanka','LK'],NPL:['Népal','NP'],ECU:['Équateur','EC'],BOL:['Bolivie','BO'],URY:['Uruguay','UY'],PRY:['Paraguay','PY'],WLD:['Monde','']};
+const ISO2TO3=Object.fromEntries(Object.entries(ISO).filter(([,v])=>v[1]).map(([k,v])=>[v[1],k]));
+const DS_NAMES=['worldbank','owid-co2','nasa-gistemp'];
+function iso3List(list){
+ if(list==null)return null;
+ if(!Array.isArray(list))list=String(list).split(/[,; ]+/);
+ const out=[],bad=[];
+ for(let c of list){c=String(c).trim().toUpperCase();if(!c)continue;
+  const k=c.length==2?ISO2TO3[c]:(ISO[c]||/^[A-Z]{3}$/.test(c)?c:null);if(k)out.push(k);else bad.push(c)}
+ if(bad.length)throw new Error('Code pays inconnu : '+bad.join(', ')+'. Utilise des codes à 2 ou 3 lettres (FR ou FRA).');
+ if(!out.length)throw new Error('« countries » est vide.');
+ return out;
+}
+const nameOf=(i3,fb)=>ISO[i3]?ISO[i3][0]:(fb||i3),iso2Of=i3=>ISO[i3]?ISO[i3][1]:'';
+async function getText(url,ms=30000){
+ const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
+ try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(tm)}
+}
+async function firstOk(urls){let last;for(const u of urls){try{return {url:u,text:await getText(u,u.includes('owid/co2-data')?90000:30000)}}catch(e){last=e}}throw last}
+async function loadDataset(o){
+ const ds=String(o.dataset).toLowerCase(),from=o.from!=null?+o.from:-Infinity,to=o.to!=null?+o.to:Infinity;
+ if(!DS_NAMES.includes(ds))throw new Error('Jeu de données inconnu : '+o.dataset+'. Possibles : '+DS_NAMES.join(', ')+'.');
+ const inYears=y=>y>=from&&y<=to;
+ let rows=[],src='',scale=1;
+ if(ds=='worldbank'){
+  if(!o.indicator)throw new Error('« indicator » manquant (ex. "NY.GDP.MKTP.CD").');
+  const cs=iso3List(o.countries);if(!cs)throw new Error('« countries » manquant (ex. ["FR","DE"]).');
+  const range=(isFinite(from)?from:1960)+':'+(isFinite(to)?to:new Date().getFullYear());
+  const url=`https://api.worldbank.org/v2/country/${cs.join(';')}/indicator/${encodeURIComponent(o.indicator)}?format=json&date=${range}&per_page=20000`;
+  let js;try{js=JSON.parse(await getText(url))}catch(e){throw new Error('Impossible de joindre la Banque mondiale ('+e.message+'). Vérifie la connexion ou réessaie.')}
+  if(!Array.isArray(js)||!Array.isArray(js[1])){const m=js&&js[0]&&js[0].message&&js[0].message[0];throw new Error('La Banque mondiale refuse la demande'+(m?' : '+m.value:'')+'. Vérifie « indicator » et « countries ».')}
+  for(const r of js[1]){if(r.value==null)continue;const y=+r.date,i3=r.countryiso3code||'';if(!inYears(y))continue;
+   rows.push({pays:nameOf(i3,r.country&&r.country.value),iso2:iso2Of(i3),annee:y,valeur:+r.value})}
+  src='Banque mondiale';
+ }else if(ds=='owid-co2'){
+  const cs=iso3List(o.countries);if(!cs)throw new Error('« countries » manquant (ex. ["CN","US"]).');
+  const set=new Set(cs);scale=1e6;
+  let res;try{res=await firstOk(['https://ourworldindata.org/grapher/annual-co2-emissions-per-country.csv','https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv'])}
+  catch(e){throw new Error('Impossible de récupérer les données CO2 d\'Our World in Data ('+e.message+').')}
+  const t=parseCSV(res.text.replace(/^﻿/,''),','),h=t[0].map(x=>x.trim().toLowerCase());
+  const grapher=!h.includes('co2');
+  const ci=grapher?h.indexOf('code'):h.indexOf('iso_code'),yi=grapher?h.indexOf('year'):h.indexOf('year'),vi=grapher?3:h.indexOf('co2'),ni=grapher?0:h.indexOf('country');
+  for(const r of t.slice(1)){const i3=(r[ci]||'').trim();if(!set.has(i3))continue;const y=+r[yi],v=toNum(r[vi],',');if(!inYears(y)||isNaN(v))continue;
+   rows.push({pays:nameOf(i3,r[ni]),iso2:iso2Of(i3),annee:y,valeur:grapher?v:v*1e6})}
+  src='Our World in Data';
+ }else{
+  let res;try{res=await firstOk(['https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv','https://raw.githubusercontent.com/datasets/global-temp/main/data/annual.csv'])}
+  catch(e){throw new Error('Impossible de récupérer les températures de la NASA ('+e.message+').')}
+  const t=parseCSV(res.text.replace(/^﻿/,''),',');
+  if(res.url.includes('giss.nasa.gov')){const hi=t.findIndex(r=>r[0].trim()=='Year'),jd=t[hi].findIndex(x=>x.trim()=='J-D');
+   for(const r of t.slice(hi+1)){const y=+r[0],v=(r[jd]||'').trim();if(!y||v.includes('*')||v==''||!inYears(y))continue;rows.push({pays:'Planète',annee:y,valeur:+v})}}
+  else for(const r of t.slice(1)){if(r[0]!='GISTEMP')continue;const y=+r[1];if(!inYears(y))continue;rows.push({pays:'Planète',annee:y,valeur:+r[2]})}
+  src='NASA GISS';
+ }
+ if(o.scale!=null){const s=+o.scale;if(!isFinite(s)||s==0)throw new Error('« scale » doit être un nombre non nul (ex. 1000000000).');scale=s}
+ rows=rows.filter(r=>isFinite(r.valeur)).map(r=>({...r,valeur:r.valeur/scale})).sort((a,b)=>a.annee-b.annee);
+ if(!rows.length)throw new Error('Aucune donnée trouvée pour ces pays et ces années.');
+ const hasIso=rows.some(r=>r.iso2);
+ return {data:rows,mapping:{id:'pays',iso:hasIso?'iso2':null,time:'annee',value:'valeur',event:null},source:src};
+}
+function flat(o,pre='',out={},depth=0){
+ for(const [k,v] of Object.entries(o)){const key=pre?pre+'.'+k:k;
+  if(v&&typeof v=='object'&&!Array.isArray(v)&&depth<3)flat(v,key,out,depth+1);else out[key]=v}
+ return out;
+}
+async function loadUrl(o){
+ let text;
+ try{text=await getText(String(o.dataUrl),60000)}
+ catch(e){throw new Error(e.name=='TypeError'||/fetch|load failed|network/i.test(e.message)
+  ?'Le site de « dataUrl » bloque la lecture depuis le navigateur (CORS) ou est injoignable. Héberge le fichier ailleurs (GitHub, Gist…) ou mets les lignes dans « data ».'
+  :'Impossible de lire « dataUrl » ('+e.message+').')}
+ text=text.replace(/^﻿/,'');let recs;
+ if(/^\s*[\[{]/.test(text)){
+  let js;try{js=JSON.parse(text)}catch(e){throw new Error('« dataUrl » renvoie un JSON illisible.')}
+  if(o.path!=null&&o.path!==''){for(const p of String(o.path).split('.')){if(js==null)break;js=js[p]}}
+  else if(!Array.isArray(js)){const arr=Object.values(js).find(Array.isArray);if(arr)js=arr}
+  if(!Array.isArray(js)||!js.length)throw new Error('Aucune liste de lignes trouvée dans le JSON. Indique où elle est avec « path » (ex. "1" ou "data.items").');
+  if(Array.isArray(js[0])){const h=js[0].map(String);recs=js.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}
+  else recs=js.filter(r=>r&&typeof r=='object').map(r=>flat(r));
+ }else{
+  const T0=analyze(text);recs=T0.rows.map(r=>Object.fromEntries(T0.head.map((k,i)=>[k,(r[i]??'').trim()])));
+ }
+ if(!recs.length)throw new Error('« dataUrl » ne contient aucune ligne.');
+ const head=Object.keys(recs[0]);
+ const q=x=>{x=x==null?'':String(x);return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+ const T0=analyze([head.map(q).join(';'),...recs.slice(0,500).map(r=>head.map(k=>q(r[k])).join(';'))].join('\n'));
+ const g=guess(T0),nm=i=>i>=0?T0.head[i]:null;
+ const mp={id:nm(g.id),iso:nm(g.iso),time:nm(g.time),value:nm(g.value),event:nm(g.ev??-1),...(o.mapping||{})};
+ for(const k of ['id','iso','time','value','event'])if(mp[k]!=null&&!head.includes(mp[k]))throw new Error('Colonne « '+mp[k]+' » absente de « dataUrl ». Colonnes : '+head.slice(0,20).join(', '));
+ if(o.filter&&typeof o.filter=='object')for(const [c,v] of Object.entries(o.filter)){
+  if(!head.includes(c))throw new Error('Filtre : colonne « '+c+' » absente.');
+  const ok=new Set((Array.isArray(v)?v:[v]).map(x=>String(x)));recs=recs.filter(r=>ok.has(String(r[c])))}
+ const want=o.ids??o.countries;
+ if(want!=null){const w=new Set((Array.isArray(want)?want:[want]).map(x=>String(x).toLowerCase()));
+  recs=recs.filter(r=>[mp.id,mp.iso].some(c=>c&&w.has(String(r[c]).toLowerCase())))}
+ if((o.from!=null||o.to!=null)&&mp.time){const f=o.from!=null?+o.from:-Infinity,t=o.to!=null?+o.to:Infinity;
+  recs=recs.filter(r=>{const y=parseInt(String(r[mp.time]).slice(0,4));return y>=f&&y<=t})}
+ if(o.scale!=null&&mp.value){const s=+o.scale;if(!isFinite(s)||s==0)throw new Error('« scale » doit être un nombre non nul.');
+  recs=recs.map(r=>({...r,[mp.value]:toNum(r[mp.value],',')/s}))}
+ if(!recs.length)throw new Error('Aucune ligne ne reste après les filtres.');
+ return {data:recs,mapping:mp};
+}
+function parseCfg(txt){
+ txt=String(txt).trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim();
+ if(/^\{\s*[“”]/.test(txt))txt=txt.replace(/[“”]/g,'"');
+ let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Le bloc n\'est pas lisible ('+e.message+'). Vérifie qu\'il est copié en entier, de { à }.')}
+ if(!o||typeof o!='object'||Array.isArray(o))throw new Error('Le bloc doit commencer par { et finir par }.');
+ return o;
+}
+async function cfgApplyAsync(txt){
+ const o=parseCfg(txt);
+ if(o.data==null&&(o.dataset!=null||o.dataUrl!=null)){
+  cfgSt('Chargement des données…');status('Chargement des données…');
+  const r=o.dataset!=null?await loadDataset(o):await loadUrl(o);
+  o.data=r.data;o.mapping=r.mapping;if(o.source==null&&r.source)o.source=r.source;
+ }
+ return cfgApply(o);
+}
+
 // ---------- config ----------
 const CFG_SKIP=new Set(['subject']);
 function cfgExport(withData){
@@ -1265,16 +1386,13 @@ function cfgExport(withData){
  return JSON.stringify(o,null,1);
 }
 function cfgApply(txt){
- txt=String(txt).trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim();
- if(/^\{\s*[“”]/.test(txt))txt=txt.replace(/[“”]/g,'"');
- let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Le bloc n\'est pas lisible ('+e.message+'). Vérifie qu\'il est copié en entier, de { à }.')}
- if(!o||typeof o!='object'||Array.isArray(o))throw new Error('Le bloc doit commencer par { et finir par }.');
+ const o=typeof txt=='object'?txt:parseCfg(txt);
  const N={...S},bad=[],ign=[];let n=0;
  const hx=x=>typeof x=='string'&&/^[0-9a-f]{6}$/i.test(x.trim())?'#'+x.trim():(typeof x=='string'?x.trim():x);
  for(let [k,v] of Object.entries(o)){
   if(typeof DEF[k]=='string'&&isHex(DEF[k]))v=hx(v);
   if(k=='fixed'&&v&&typeof v=='object')v=Object.fromEntries(Object.entries(v).map(([a,b])=>[a,hx(b)]));
-  if(k=='data'||k=='mapping')continue;
+  if(['data','mapping','dataset','indicator','countries','from','to','scale','dataUrl','path','filter','ids'].includes(k))continue;
   if(!(k in DEF)){ign.push(k);continue}
   const d=DEF[k],el=document.getElementById(k);
   if(k=='events'){
@@ -1313,7 +1431,7 @@ function cfgApply(txt){
 }
 const cfgSt=(t,err)=>{const s=$('#cfg-st');s.textContent=t;s.classList.toggle('err',!!err)};
 $('#cfg-apply').addEventListener('click',()=>{const t=$('#cfg').value;if(!t.trim()){cfgSt('Colle d\'abord un bloc de réglages.',true);return}
- try{cfgSt(cfgApply(t))}catch(e){cfgSt(e.message,true)}});
+ const b=$('#cfg-apply');b.disabled=true;cfgApplyAsync(t).then(m=>cfgSt(m)).catch(e=>{cfgSt(e.message,true);if(M)rebuild()}).finally(()=>b.disabled=false)});
 $('#cfg-copy').addEventListener('click',async()=>{const t=cfgExport($('#cfg-data').checked);$('#cfg').value=t;
  try{await navigator.clipboard.writeText(t);cfgSt('Réglages copiés dans le presse-papiers.')}catch(e){$('#cfg').select();cfgSt('Réglages affichés ci-dessus : sélectionne-les et copie-les.')}});
 
@@ -1422,7 +1540,7 @@ function progress(fr,t0,rt){
 }
 let result=null;
 $('#go').addEventListener('click',async()=>{
- if(!M)return;
+ if(!M||document.body.dataset.state=='loading'||document.body.dataset.state=='error'&&AUTO)return;
  setPlay(false);
  job={cancel:false};result=null;
  if(blobURL){URL.revokeObjectURL(blobURL);blobURL=null}
@@ -1478,9 +1596,9 @@ if(!loadText(csvText,!MAP))loadText(DEMO,true);
 document.fonts?.ready?.then(()=>{nameCache.key='';render()});
 if(PUBLIC){let uc=null;try{uc=urlConfig()}catch(e){cfgSt('Lien direct illisible : '+e.message,true)}
  if(uc){document.body.dataset.state='loading';
-  try{cfgSt(cfgApply(uc.txt));AUTO=uc.auto;
-   if(AUTO)Promise.race([document.fonts?.ready||Promise.resolve(),sleep(3000)]).then(()=>$('#go').click());else document.body.dataset.state='ready'}
-  catch(e){document.body.dataset.state='error';cfgSt(e.message,true);document.querySelectorAll('details').forEach(d=>d.open=d.querySelector('#cfg')!=null)}}}
+  cfgApplyAsync(uc.txt).then(m=>{cfgSt(m);AUTO=uc.auto;document.body.dataset.state='ready';
+   if(AUTO)Promise.race([document.fonts?.ready||Promise.resolve(),sleep(3000)]).then(()=>$('#go').click());else document.body.dataset.state='ready'})
+  .catch(e=>{document.body.dataset.state='error';cfgSt(e.message,true);status(e.message,true);document.querySelectorAll('details').forEach(d=>d.open=d.querySelector('#cfg')!=null||d.querySelector('#status')!=null)})}}
 }
 </script>
 </body>
