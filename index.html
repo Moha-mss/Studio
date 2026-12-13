@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio barres</title>
+<meta name="claude:search" content="Un studio pour créer des vidéos verticales de graphiques animés à partir d'un fichier CSV, directement dans le navigateur. On choisit une course de barres (bar chart race) ou des barres successives qui montrent l'évolution d'un seul sujet, on ajoute des événements datés, on règle titres, couleurs, fonds, durée et format, ou on colle un bloc de configuration, puis on exporte un MP4 pour TikTok, Reels ou X. Aperçu en direct sur fond sombre, panneau de réglages à droite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#646464,#a0a0a0);--line:light-dark(#d6d6d6,#2c2c2c);--panel:light-dark(#f5f5f3,#161616);--stage:light-dark(#e8e8e5,#050505);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,sans-serif;overflow-x:clip;border-top:6px solid var(--ink)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:10px max(16px,env(safe-area-inset-left,0px)) 10px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;font-weight:800;line-height:1.05;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--red)}
+.seg{display:flex;border:2px solid var(--ink);border-radius:3px;overflow:hidden}
+.seg label{display:flex;align-items:center;min-height:40px;padding:0 14px;font-weight:600;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--ink);color:var(--bg)}
+.seg label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:-3px}
+header .sp{flex:1}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:3px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,410px);height:calc(100% - 71px)}
+.stage{background:var(--stage);display:flex;flex-direction:column;padding:16px;gap:12px;min-height:0}
+.frame{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas#cv{max-width:100%;max-height:100%;width:auto;height:auto;display:block;box-shadow:0 10px 40px rgba(0,0,0,.35);border-radius:6px}
+.tp{display:flex;align-items:center;gap:12px}
+.tp button{width:52px;padding:0;flex:none;background:var(--ink);color:var(--bg);font-size:18px}
+.tp input{flex:1}
+.tp output{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;flex:none;min-width:92px;text-align:right}
+aside{overflow-y:auto;border-left:1px solid var(--line);background:var(--bg);padding-bottom:40px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-weight:800;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-weight:400;font-size:24px;color:var(--mut)}
+details[open] summary::after{content:"–"}
+.box{padding:2px 18px 18px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+label.f>span{display:flex;justify-content:space-between}
+label.f output{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:90px;font-size:14px;font-family:ui-monospace,Menlo,monospace}
+input[type=range]{width:100%;accent-color:var(--red);min-height:32px}
+input[type=color]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:3px;background:var(--panel);padding:4px}
+label.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+label.ck input{width:22px;height:22px;accent-color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns>*{flex:1}
+.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:200px}
+.note{font-size:14px;color:var(--mut);margin:0}
+.st{font-size:15px;margin:0;font-weight:600}
+.st.err{color:var(--red)}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:44px;min-height:44px;padding:0;border:2px solid var(--line)}
+.sw i{display:block;width:calc((100% - 66px)/12);min-width:14px;aspect-ratio:1;border-radius:2px;border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:0 10px;font-weight:600;font-size:14px;gap:6px;border-width:1px}
+.chips b{width:14px;height:14px;border-radius:2px;display:inline-block}
+#cfg{min-height:160px}
+.hide{display:none!important}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#ov .card{background:var(--bg);color:var(--ink);width:min(440px,100%);max-height:100%;overflow:auto;padding:22px;border-top:6px solid var(--red);display:grid;gap:14px;border-radius:3px}
+#ov h2{margin:0;font-size:26px;line-height:1.05}
+.bar{height:12px;background:var(--panel);border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--red)}
+#ov video{width:100%;max-height:46vh;background:#000;border-radius:3px}
+@media(max-width:899px){
+ .app{grid-template-columns:minmax(0,1fr);height:auto}
+ .stage{height:64svh;min-height:380px}
+ aside{border-left:0;overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Studio <span>barres</span></h1>
+ <div class="seg" role="radiogroup" aria-label="Type de graphique">
+  <label><input type="radio" name="mode" value="race" id="mode-race" checked>Course</label>
+  <label><input type="radio" name="mode" value="seq" id="mode-seq">Barres successives</label>
+ </div>
+ <span class="sp"></span>
+ <button class="main" id="go">Exporter la vidéo</button>
+</header>
+<main class="app">
+ <section class="stage">
+  <div class="frame"><canvas id="cv" width="1080" height="1920" aria-label="Aperçu de la vidéo"></canvas></div>
+  <div class="tp">
+   <button id="play" aria-label="Lecture">▶</button>
+   <input type="range" id="scrub" min="0" max="1000" value="600" aria-label="Position dans la vidéo">
+   <output id="tl">0 s</output>
+  </div>
+ </section>
+ <aside>
+  <details open>
+   <summary>Données</summary>
+   <div class="box">
+    <div class="btns">
+     <label class="file btn">Importer un CSV<input type="file" id="file" accept=".csv,.txt,text/csv,text/plain"></label>
+     <button type="button" id="demo">Données de démo</button>
+    </div>
+    <p class="st" id="status"></p>
+    <label class="f hide" id="subj-w"><span>Sujet affiché</span><select id="subject"></select></label>
+    <div id="mapw" class="box" style="padding:0">
+     <div class="row">
+      <label class="f"><span>Colonne nom</span><select id="m-id"></select></label>
+      <label class="f"><span>Code pays (drapeau)</span><select id="m-iso"></select></label>
+     </div>
+     <div class="row" id="m-long">
+      <label class="f"><span>Colonne temps</span><select id="m-time"></select></label>
+      <label class="f"><span>Colonne valeur</span><select id="m-value"></select></label>
+     </div>
+     <label class="f" id="m-ev-w"><span>Colonne événement (facultatif)</span><select id="m-ev"></select></label>
+    </div>
+    <label class="f"><span>Ou coller des données (depuis Numbers, Excel…)</span><textarea id="paste" placeholder="pays;annee;valeur&#10;France;2020;2630&#10;France;2021;2960"></textarea></label>
+    <button type="button" id="usepaste">Utiliser les données collées</button>
+    <p class="note">Formats acceptés : long (nom, temps, valeur) ou large (une colonne par année), séparateur virgule, point-virgule ou tabulation. Une colonne de codes à deux lettres (FR, US…) ajoute les drapeaux. Pour un fichier Excel ou Numbers, exporte-le d'abord en CSV.</p>
+   </div>
+  </details>
+  <details open>
+   <summary>Textes</summary>
+   <div class="box">
+    <label class="f"><span>Titre</span><input type="text" id="title" data-k="title"></label>
+    <label class="f"><span>Sous-titre</span><input type="text" id="subtitle" data-k="subtitle"></label>
+    <label class="f"><span>Source</span><input type="text" id="source" data-k="source"></label>
+    <label class="f"><span>Signature (ex. @moncompte)</span><input type="text" id="watermark" data-k="watermark"></label>
+   </div>
+  </details>
+  <details open>
+   <summary>Animation</summary>
+   <div class="box">
+    <label class="f"><span>Format</span><select id="aspect" data-k="aspect">
+     <option value="9:16">Vertical 9:16 (TikTok, Reels)</option>
+     <option value="4:5">Portrait 4:5 (fil Instagram)</option>
+     <option value="1:1">Carré 1:1</option>
+     <option value="16:9">Paysage 16:9 (X, YouTube)</option>
+    </select></label>
+    <label class="f"><span>Durée de l'animation <output id="o-duration"></output></span><input type="range" id="duration" data-k="duration" min="5" max="120" step="1"></label>
+    <label class="f"><span>Pause finale <output id="o-pause"></output></span><input type="range" id="pause" data-k="pause" min="0" max="8" step="0.5"></label>
+    <label class="f race-only"><span>Nombre de barres <output id="o-topN"></output></span><input type="range" id="topN" data-k="topN" min="3" max="20" step="1"></label>
+    <label class="f"><span>Images par seconde</span><select id="fps" data-k="fps"><option value="24">24</option><option value="30">30</option><option value="60">60</option></select></label>
+   </div>
+  </details>
+  <details open>
+   <summary>Événements</summary>
+   <div class="box">
+    <label class="f"><span>Un par ligne : date, deux-points, texte</span><textarea id="events" placeholder="2008 : Crise financière mondiale&#10;2020 : Pandémie de Covid-19"></textarea></label>
+    <p class="note" id="ev-st"></p>
+    <div class="row">
+     <label class="f"><span>Pause à chaque événement <output id="o-evPause"></output></span><input type="range" id="evPause" data-k="evPause" min="0" max="5" step="0.5"></label>
+     <label class="f"><span>Couleur de la légende</span><input type="color" id="evColor" data-k="evColor"></label>
+    </div>
+    <p class="note">La date doit correspondre à une période des données (ex. 2008). Tu peux aussi mettre les événements dans une colonne du CSV.</p>
+   </div>
+  </details>
+  <details>
+   <summary>Couleurs des barres</summary>
+   <div class="box">
+    <label class="f race-only"><span>Palette</span><select id="palette" data-k="palette">
+     <option value="vif">Vive</option><option value="neon">Néon</option><option value="pastel">Pastel</option><option value="retro">Rétro</option><option value="tiktok">TikTok (cyan et rose)</option><option value="ocean">Océan</option><option value="feu">Feu</option><option value="sobre">Sobre</option><option value="harmonie">Harmonie à partir d'une couleur</option>
+    </select></label>
+    <div class="row race-only" id="harm-w">
+     <label class="f"><span>Couleur de base</span><input type="color" id="harmBase" data-k="harmBase"></label>
+     <label class="f"><span>Règle</span><select id="harmRule" data-k="harmRule"><option value="comp">Complémentaire (opposées)</option><option value="split">Complémentaires voisines</option><option value="analog">Analogue (voisines)</option><option value="triad">Triadique</option><option value="tetra">Tétradique</option><option value="mono">Monochrome (nuances)</option></select></label>
+    </div>
+    <div class="sw race-only" id="pal-prev" aria-label="Aperçu de la palette"></div>
+    <label class="f race-only"><span>Mettre en avant (les autres en gris)</span><select id="highlight"></select></label>
+    <div class="race-only box" style="padding:0">
+     <span class="note">Couleur fixe pour un élément</span>
+     <div class="row"><select id="fx-id" aria-label="Élément"></select><input type="color" id="fx-col" value="#2f6bff" aria-label="Couleur"></div>
+     <button type="button" id="fx-add">Fixer cette couleur</button>
+     <div class="chips" id="fx-list"></div>
+    </div>
+    <div class="row seq-only">
+     <label class="f"><span>Couleur</span><input type="color" id="accent" data-k="accent"></label>
+     <label class="f"><span>Barres</span><select id="seqColor" data-k="seqColor"><option value="unie">Une seule couleur</option><option value="hb">Vert si hausse, rouge si baisse</option></select></label>
+    </div>
+   </div>
+  </details>
+  <details>
+   <summary>Fond et mise en page</summary>
+   <div class="box">
+    <div class="sw" id="bg-sw"></div>
+    <div class="row">
+     <label class="f"><span>Couleur 1</span><input type="color" id="bg1" data-k="bg1"></label>
+     <label class="f"><span>Couleur 2</span><input type="color" id="bg2" data-k="bg2"></label>
+    </div>
+    <label class="f"><span>Style du fond</span><select id="bgStyle" data-k="bgStyle"><option value="uni">Uni (couleur 1)</option><option value="vert">Dégradé vertical</option><option value="diag">Dégradé diagonal</option><option value="radial">Dégradé radial</option></select></label>
+    <div class="row">
+     <label class="ck"><input type="checkbox" id="grain" data-k="grain">Grain</label>
+     <label class="ck"><input type="checkbox" id="vignette" data-k="vignette">Vignette</label>
+    </div>
+    <label class="f race-only"><span>Noms</span><select id="labelPos" data-k="labelPos"><option value="left">À gauche de la barre</option><option value="inside">Dans la barre</option></select></label>
+    <label class="ck"><input type="checkbox" id="flags" data-k="flags">Afficher les drapeaux</label>
+    <label class="f"><span>Épaisseur des barres <output id="o-barW"></output></span><input type="range" id="barW" data-k="barW" min="0.3" max="1" step="0.05"></label>
+    <label class="f"><span>Taille du texte <output id="o-textScale"></output></span><input type="range" id="textScale" data-k="textScale" min="0.7" max="1.4" step="0.05"></label>
+   </div>
+  </details>
+  <details>
+   <summary>Valeurs</summary>
+   <div class="box">
+    <label class="f"><span>Format</span><select id="fmt" data-k="fmt">
+     <option value="auto">Abrégé : 1,2 Md · 340 M · 12 k</option>
+     <option value="auto_en">Abrégé anglais : 1.2B · 340M · 12K</option>
+     <option value="full">Complet : 1 234 567</option>
+     <option value="full_en">Complet anglais : 1,234,567</option>
+     <option value="pct">Pourcentage : 12,5 %</option>
+    </select></label>
+    <div class="row">
+     <label class="f"><span>Décimales</span><select id="dec" data-k="dec"><option>0</option><option>1</option><option>2</option></select></label>
+     <span></span>
+    </div>
+    <div class="row">
+     <label class="f"><span>Avant (ex. $)</span><input type="text" id="prefix" data-k="prefix"></label>
+     <label class="f"><span>Après (ex. €)</span><input type="text" id="suffix" data-k="suffix"></label>
+    </div>
+    <button type="button" id="reset">Réinitialiser tous les réglages</button>
+   </div>
+  </details>
+  <details>
+   <summary>Config</summary>
+   <div class="box">
+    <p class="note">Colle ici un bloc de réglages que je t'envoie, puis touche Appliquer. « Copier » met tous les réglages actuels dans le presse-papiers pour les garder ou me les envoyer.</p>
+    <textarea id="cfg" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder='{ "title": "Dette de la France", "palette": "ocean" }'></textarea>
+    <div class="btns"><button type="button" id="cfg-apply" class="main">Appliquer</button><button type="button" id="cfg-copy">Copier</button></div>
+    <label class="ck"><input type="checkbox" id="cfg-data">Inclure les données en copiant</label>
+    <button type="button" id="cfg-link" class="hide">Copier le lien direct (export automatique)</button>
+    <p class="st" id="cfg-st"></p>
+   </div>
+  </details>
+ </aside>
+</main>
+
+<div id="ov" class="hide" role="dialog" aria-modal="true" aria-labelledby="ov-h">
+ <div class="card">
+  <h2 id="ov-h">Création de la vidéo</h2>
+  <div id="ov-run">
+   <div class="bar"><i id="ov-bar"></i></div>
+   <p class="note" id="ov-txt" style="margin-top:8px">Préparation…</p>
+  </div>
+  <video id="ov-vid" class="hide" controls playsinline muted></video>
+  <p class="st" id="ov-msg"></p>
+  <div class="btns">
+   <button class="main hide" id="ov-save">Enregistrer la vidéo</button>
+   <a class="hide btn" id="ov-link" download="video.mp4">Télécharger</a>
+   <button id="ov-close">Annuler</button>
+  </div>
+ </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js"></script>
+<script>
+{
+const DEMO=`pays,iso2,annee,valeur
+États-Unis,US,1990,6000000000000
+États-Unis,US,1991,6205418320901
+États-Unis,US,1992,6410717486967
+États-Unis,US,1993,6638601604833
+États-Unis,US,1994,7090553280387
+États-Unis,US,1995,7337988550638
+États-Unis,US,1996,7192005604235
+États-Unis,US,1997,7575287244122
+États-Unis,US,1998,7797292406257
+États-Unis,US,1999,8041516490493
+États-Unis,US,2000,8400452727043
+États-Unis,US,2001,8814527082424
+États-Unis,US,2002,9577356947922
+États-Unis,US,2003,10212004914265
+États-Unis,US,2004,10665625104400
+États-Unis,US,2005,10777263651892
+États-Unis,US,2006,10770942843885
+États-Unis,US,2007,11307914065827
+États-Unis,US,2008,12353254201555
+États-Unis,US,2009,12867968282779
+États-Unis,US,2010,13327960423211
+États-Unis,US,2011,14144578536920
+États-Unis,US,2012,13887970253411
+États-Unis,US,2013,14270013139894
+États-Unis,US,2014,15120712856827
+États-Unis,US,2015,16253801247869
+États-Unis,US,2016,16747507422837
+États-Unis,US,2017,17669692076903
+États-Unis,US,2018,18551913968738
+États-Unis,US,2019,19874536913508
+États-Unis,US,2020,19784527350448
+États-Unis,US,2021,21025611295283
+États-Unis,US,2022,20592887064887
+États-Unis,US,2023,19258512939645
+États-Unis,US,2024,19561340939552
+Japon,JP,1990,3100000000000
+Japon,JP,1991,3224125518139
+Japon,JP,1992,3325913211241
+Japon,JP,1993,3180361305794
+Japon,JP,1994,3304059731637
+Japon,JP,1995,3188126510514
+Japon,JP,1996,3193068891352
+Japon,JP,1997,3171496546282
+Japon,JP,1998,3201869316324
+Japon,JP,1999,3322725322392
+Japon,JP,2000,3424189895757
+Japon,JP,2001,3489233766456
+Japon,JP,2002,3597392769261
+Japon,JP,2003,3684232684962
+Japon,JP,2004,3610255434629
+Japon,JP,2005,3524710996198
+Japon,JP,2006,3476074457431
+Japon,JP,2007,3562882659583
+Japon,JP,2008,3545051775649
+Japon,JP,2009,3893991820682
+Japon,JP,2010,3785849041465
+Japon,JP,2011,3638371352643
+Japon,JP,2012,3768402890364
+Japon,JP,2013,4001569047990
+Japon,JP,2014,4102519462009
+Japon,JP,2015,4260190336459
+Japon,JP,2016,4524551331716
+Japon,JP,2017,4530156802701
+Japon,JP,2018,4294958503078
+Japon,JP,2019,4225023427774
+Japon,JP,2020,4407188820868
+Japon,JP,2021,4174722231685
+Japon,JP,2022,4201195200857
+Japon,JP,2023,4264757160011
+Japon,JP,2024,4232243988030
+Allemagne,DE,1990,1800000000000
+Allemagne,DE,1991,1886816141390
+Allemagne,DE,1992,2109189387343
+Allemagne,DE,1993,2214224299477
+Allemagne,DE,1994,2215605669112
+Allemagne,DE,1995,2221206933621
+Allemagne,DE,1996,2202852558644
+Allemagne,DE,1997,2341832602520
+Allemagne,DE,1998,2347281313074
+Allemagne,DE,1999,2399366473854
+Allemagne,DE,2000,2531264699041
+Allemagne,DE,2001,2521295263345
+Allemagne,DE,2002,2554711707620
+Allemagne,DE,2003,2430421277118
+Allemagne,DE,2004,2385946646336
+Allemagne,DE,2005,2391411760948
+Allemagne,DE,2006,2490967283679
+Allemagne,DE,2007,2672159573568
+Allemagne,DE,2008,2736989712044
+Allemagne,DE,2009,2834028508576
+Allemagne,DE,2010,2923920420451
+Allemagne,DE,2011,3123886298664
+Allemagne,DE,2012,3313613058738
+Allemagne,DE,2013,3432729934967
+Allemagne,DE,2014,3379736232420
+Allemagne,DE,2015,3586357801380
+Allemagne,DE,2016,3730679600016
+Allemagne,DE,2017,4007039622413
+Allemagne,DE,2018,4102422136900
+Allemagne,DE,2019,4525480469051
+Allemagne,DE,2020,4573653966020
+Allemagne,DE,2021,4979439598442
+Allemagne,DE,2022,5126854707233
+Allemagne,DE,2023,5149152626903
+Allemagne,DE,2024,5045459429436
+France,FR,1990,1300000000000
+France,FR,1991,1406512693361
+France,FR,1992,1487605154376
+France,FR,1993,1565786770725
+France,FR,1994,1456127046238
+France,FR,1995,1533940390681
+France,FR,1996,1606394679023
+France,FR,1997,1611218599714
+France,FR,1998,1611064930308
+France,FR,1999,1651192662050
+France,FR,2000,1806396599748
+France,FR,2001,1775319302108
+France,FR,2002,1789322663233
+France,FR,2003,1931522622464
+France,FR,2004,1945340673540
+France,FR,2005,1965630461923
+France,FR,2006,2022458910139
+France,FR,2007,1972602112499
+France,FR,2008,2039271758117
+France,FR,2009,1991583991925
+France,FR,2010,2111891463106
+France,FR,2011,2164957451781
+France,FR,2012,2416822666867
+France,FR,2013,2504392902294
+France,FR,2014,2703811647514
+France,FR,2015,2630455726441
+France,FR,2016,2683365834179
+France,FR,2017,2785134700331
+France,FR,2018,3049245784113
+France,FR,2019,2920455895218
+France,FR,2020,3109189735951
+France,FR,2021,3260464752552
+France,FR,2022,3541979304071
+France,FR,2023,3731458977135
+France,FR,2024,3832517511207
+Royaume-Uni,GB,1990,1200000000000
+Royaume-Uni,GB,1991,1170087373544
+Royaume-Uni,GB,1992,1208486026271
+Royaume-Uni,GB,1993,1229431662263
+Royaume-Uni,GB,1994,1359518679086
+Royaume-Uni,GB,1995,1360278659382
+Royaume-Uni,GB,1996,1411718513454
+Royaume-Uni,GB,1997,1358411942219
+Royaume-Uni,GB,1998,1370884197210
+Royaume-Uni,GB,1999,1419476442218
+Royaume-Uni,GB,2000,1501747026358
+Royaume-Uni,GB,2001,1626277998099
+Royaume-Uni,GB,2002,1664063059739
+Royaume-Uni,GB,2003,1631297998955
+Royaume-Uni,GB,2004,1701956066550
+Royaume-Uni,GB,2005,1779700541352
+Royaume-Uni,GB,2006,1859193239642
+Royaume-Uni,GB,2007,1853594264389
+Royaume-Uni,GB,2008,1983967513747
+Royaume-Uni,GB,2009,2040542006864
+Royaume-Uni,GB,2010,2148676418558
+Royaume-Uni,GB,2011,2311896174082
+Royaume-Uni,GB,2012,2426036552309
+Royaume-Uni,GB,2013,2514491400385
+Royaume-Uni,GB,2014,2793881089613
+Royaume-Uni,GB,2015,2890963209560
+Royaume-Uni,GB,2016,2929012421467
+Royaume-Uni,GB,2017,3015355845759
+Royaume-Uni,GB,2018,3269582748794
+Royaume-Uni,GB,2019,3366847929481
+Royaume-Uni,GB,2020,3520965751031
+Royaume-Uni,GB,2021,3777395072761
+Royaume-Uni,GB,2022,3794339166088
+Royaume-Uni,GB,2023,3627149993302
+Royaume-Uni,GB,2024,3761270850517
+Italie,IT,1990,1200000000000
+Italie,IT,1991,1200815511429
+Italie,IT,1992,1272676460741
+Italie,IT,1993,1335422840219
+Italie,IT,1994,1315658986999
+Italie,IT,1995,1375822411798
+Italie,IT,1996,1399425748192
+Italie,IT,1997,1351396041963
+Italie,IT,1998,1409665549099
+Italie,IT,1999,1442357687765
+Italie,IT,2000,1435418049191
+Italie,IT,2001,1501329321787
+Italie,IT,2002,1568174104484
+Italie,IT,2003,1571151302847
+Italie,IT,2004,1635590640048
+Italie,IT,2005,1742889634397
+Italie,IT,2006,1736777903572
+Italie,IT,2007,1806658206493
+Italie,IT,2008,1852023809624
+Italie,IT,2009,2066192606791
+Italie,IT,2010,1963932356768
+Italie,IT,2011,2067650290089
+Italie,IT,2012,2094013243181
+Italie,IT,2013,2137970974493
+Italie,IT,2014,2354041930333
+Italie,IT,2015,2412085716289
+Italie,IT,2016,2688601791152
+Italie,IT,2017,2708266443460
+Italie,IT,2018,2813944304531
+Italie,IT,2019,2829044210875
+Italie,IT,2020,2821610839202
+Italie,IT,2021,2899203232857
+Italie,IT,2022,2938914022486
+Italie,IT,2023,3036191087273
+Italie,IT,2024,2856445190437
+Chine,CN,1990,400000000000
+Chine,CN,1991,437328049459
+Chine,CN,1992,511549713023
+Chine,CN,1993,542097167561
+Chine,CN,1994,602650195395
+Chine,CN,1995,739209333970
+Chine,CN,1996,787413790159
+Chine,CN,1997,819058382705
+Chine,CN,1998,883059292329
+Chine,CN,1999,988054633413
+Chine,CN,2000,1114262410319
+Chine,CN,2001,1283200935190
+Chine,CN,2002,1398329086710
+Chine,CN,2003,1448543041733
+Chine,CN,2004,1568190970057
+Chine,CN,2005,1802806308297
+Chine,CN,2006,2016666921873
+Chine,CN,2007,2060473865397
+Chine,CN,2008,2263632342985
+Chine,CN,2009,2616593117782
+Chine,CN,2010,3100824878351
+Chine,CN,2011,3480575042322
+Chine,CN,2012,3871694542972
+Chine,CN,2013,4066796096593
+Chine,CN,2014,4336303833119
+Chine,CN,2015,4778071872941
+Chine,CN,2016,5352051659111
+Chine,CN,2017,6011463855529
+Chine,CN,2018,6497620903298
+Chine,CN,2019,6847987637516
+Chine,CN,2020,7319736783967
+Chine,CN,2021,7712960541092
+Chine,CN,2022,8682760180739
+Chine,CN,2023,8747956906243
+Chine,CN,2024,9506132524634
+Inde,IN,1990,300000000000
+Inde,IN,1991,340764152696
+Inde,IN,1992,367293319082
+Inde,IN,1993,409550914073
+Inde,IN,1994,433730733336
+Inde,IN,1995,453345702857
+Inde,IN,1996,475117303131
+Inde,IN,1997,539777647173
+Inde,IN,1998,601727304703
+Inde,IN,1999,658588078180
+Inde,IN,2000,795713198871
+Inde,IN,2001,854362310507
+Inde,IN,2002,939639618242
+Inde,IN,2003,1021673597971
+Inde,IN,2004,1089231327764
+Inde,IN,2005,1271837533045
+Inde,IN,2006,1443871609462
+Inde,IN,2007,1471335223674
+Inde,IN,2008,1558153046328
+Inde,IN,2009,1701711080087
+Inde,IN,2010,1882649473284
+Inde,IN,2011,1922302057151
+Inde,IN,2012,1893039884287
+Inde,IN,2013,1890664727370
+Inde,IN,2014,2027086664505
+Inde,IN,2015,2170750092824
+Inde,IN,2016,2363531749496
+Inde,IN,2017,2468030599736
+Inde,IN,2018,2532274652897
+Inde,IN,2019,2517279023025
+Inde,IN,2020,2739221207065
+Inde,IN,2021,2985209183629
+Inde,IN,2022,3327671625362
+Inde,IN,2023,3682507332158
+Inde,IN,2024,3930602921063
+Brésil,BR,1990,500000000000
+Brésil,BR,1991,522272661769
+Brésil,BR,1992,534580823719
+Brésil,BR,1993,550178214784
+Brésil,BR,1994,564817100456
+Brésil,BR,1995,544128150108
+Brésil,BR,1996,574737013855
+Brésil,BR,1997,609218604500
+Brésil,BR,1998,630851571855
+Brésil,BR,1999,644381029909
+Brésil,BR,2000,686183414655
+Brésil,BR,2001,767616110279
+Brésil,BR,2002,807171526648
+Brésil,BR,2003,831140207232
+Brésil,BR,2004,853034195578
+Brésil,BR,2005,893305720273
+Brésil,BR,2006,892778113510
+Brésil,BR,2007,932943819149
+Brésil,BR,2008,981874194720
+Brésil,BR,2009,1103417600499
+Brésil,BR,2010,1200230302801
+Brésil,BR,2011,1309884746846
+Brésil,BR,2012,1338023767417
+Brésil,BR,2013,1440779793674
+Brésil,BR,2014,1447154813494
+Brésil,BR,2015,1537570771122
+Brésil,BR,2016,1640202836574
+Brésil,BR,2017,1671930302475
+Brésil,BR,2018,1889239764895
+Brésil,BR,2019,2026577948549
+Brésil,BR,2020,1973665757147
+Brésil,BR,2021,2115995470071
+Brésil,BR,2022,2187311981046
+Brésil,BR,2023,2296797988632
+Brésil,BR,2024,2454428593462
+Canada,CA,1990,600000000000
+Canada,CA,1991,566060367767
+Canada,CA,1992,553984720959
+Canada,CA,1993,584955218139
+Canada,CA,1994,630024947210
+Canada,CA,1995,693736922768
+Canada,CA,1996,761117321242
+Canada,CA,1997,717565073704
+Canada,CA,1998,757590340340
+Canada,CA,1999,718459581022
+Canada,CA,2000,782793346682
+Canada,CA,2001,810295989426
+Canada,CA,2002,793566009475
+Canada,CA,2003,877204722673
+Canada,CA,2004,921730612287
+Canada,CA,2005,875048684661
+Canada,CA,2006,907196857384
+Canada,CA,2007,903345265757
+Canada,CA,2008,929950427198
+Canada,CA,2009,935894870657
+Canada,CA,2010,1010710077745
+Canada,CA,2011,978436633846
+Canada,CA,2012,1015319983468
+Canada,CA,2013,1114382250095
+Canada,CA,2014,1105379811199
+Canada,CA,2015,1142328178230
+Canada,CA,2016,1180116469346
+Canada,CA,2017,1177062224598
+Canada,CA,2018,1236993224569
+Canada,CA,2019,1272720076825
+Canada,CA,2020,1256492004698
+Canada,CA,2021,1376462670734
+Canada,CA,2022,1454459377198
+Canada,CA,2023,1481098851101
+Canada,CA,2024,1480407191715
+Russie,RU,1990,500000000000
+Russie,RU,1991,544618819451
+Russie,RU,1992,563212580102
+Russie,RU,1993,596091538354
+Russie,RU,1994,615537076745
+Russie,RU,1995,655335475140
+Russie,RU,1996,678508684611
+Russie,RU,1997,726380291446
+Russie,RU,1998,750112271341
+Russie,RU,1999,805008106663
+Russie,RU,2000,858859417282
+Russie,RU,2001,889207736956
+Russie,RU,2002,894195223464
+Russie,RU,2003,896337000202
+Russie,RU,2004,905632487438
+Russie,RU,2005,906194427206
+Russie,RU,2006,973825399975
+Russie,RU,2007,1010963115349
+Russie,RU,2008,1114894206991
+Russie,RU,2009,1261138440100
+Russie,RU,2010,1312805893280
+Russie,RU,2011,1284028284765
+Russie,RU,2012,1315797531203
+Russie,RU,2013,1364463702013
+Russie,RU,2014,1337805227993
+Russie,RU,2015,1377912988475
+Russie,RU,2016,1448844989868
+Russie,RU,2017,1480173200136
+Russie,RU,2018,1493883989846
+Russie,RU,2019,1508299566428
+Russie,RU,2020,1676425720919
+Russie,RU,2021,1732777357946
+Russie,RU,2022,1744565087808
+Russie,RU,2023,1788325870772
+Russie,RU,2024,1928126007311
+Corée du Sud,KR,1990,300000000000
+Corée du Sud,KR,1991,323782167712
+Corée du Sud,KR,1992,352636144439
+Corée du Sud,KR,1993,384360954068
+Corée du Sud,KR,1994,428942130481
+Corée du Sud,KR,1995,445233661785
+Corée du Sud,KR,1996,492120913494
+Corée du Sud,KR,1997,506040974791
+Corée du Sud,KR,1998,528376816243
+Corée du Sud,KR,1999,585358814515
+Corée du Sud,KR,2000,639735731028
+Corée du Sud,KR,2001,678173550013
+Corée du Sud,KR,2002,686544549256
+Corée du Sud,KR,2003,743161401924
+Corée du Sud,KR,2004,769012339677
+Corée du Sud,KR,2005,786733926724
+Corée du Sud,KR,2006,813541594046
+Corée du Sud,KR,2007,870375415855
+Corée du Sud,KR,2008,848754172774
+Corée du Sud,KR,2009,911927392407
+Corée du Sud,KR,2010,972986753792
+Corée du Sud,KR,2011,1008616501147
+Corée du Sud,KR,2012,1110967970362
+Corée du Sud,KR,2013,1204797677644
+Corée du Sud,KR,2014,1247867549085
+Corée du Sud,KR,2015,1289295922044
+Corée du Sud,KR,2016,1402503915867
+Corée du Sud,KR,2017,1401602186666
+Corée du Sud,KR,2018,1467050144871
+Corée du Sud,KR,2019,1518042077581
+Corée du Sud,KR,2020,1613367680715
+Corée du Sud,KR,2021,1723794729869
+Corée du Sud,KR,2022,1829759006219
+Corée du Sud,KR,2023,2022604486118
+Corée du Sud,KR,2024,2162412007963
+Espagne,ES,1990,500000000000
+Espagne,ES,1991,488282901849
+Espagne,ES,1992,514588650935
+Espagne,ES,1993,538324495950
+Espagne,ES,1994,583022861028
+Espagne,ES,1995,580167102334
+Espagne,ES,1996,595284355003
+Espagne,ES,1997,608768910093
+Espagne,ES,1998,621854742153
+Espagne,ES,1999,637659558794
+Espagne,ES,2000,609869347968
+Espagne,ES,2001,645241417256
+Espagne,ES,2002,678231471974
+Espagne,ES,2003,725856164321
+Espagne,ES,2004,809317265270
+Espagne,ES,2005,819224370627
+Espagne,ES,2006,838520605054
+Espagne,ES,2007,859811769019
+Espagne,ES,2008,948103619570
+Espagne,ES,2009,906151182643
+Espagne,ES,2010,946412131037
+Espagne,ES,2011,914391928358
+Espagne,ES,2012,842829027141
+Espagne,ES,2013,795771091393
+Espagne,ES,2014,771682509812
+Espagne,ES,2015,823972501924
+Espagne,ES,2016,815951610390
+Espagne,ES,2017,828926622914
+Espagne,ES,2018,811071120367
+Espagne,ES,2019,851168869930
+Espagne,ES,2020,834929877858
+Espagne,ES,2021,899809011619
+Espagne,ES,2022,886560028860
+Espagne,ES,2023,881601412162
+Espagne,ES,2024,907969794624
+Australie,AU,1990,300000000000
+Australie,AU,1991,332096281065
+Australie,AU,1992,350300567622
+Australie,AU,1993,350891394531
+Australie,AU,1994,360571291228
+Australie,AU,1995,370338677947
+Australie,AU,1996,399596058950
+Australie,AU,1997,425710348848
+Australie,AU,1998,444962826528
+Australie,AU,1999,482688683318
+Australie,AU,2000,496619147894
+Australie,AU,2001,518743853769
+Australie,AU,2002,548431780407
+Australie,AU,2003,609377496695
+Australie,AU,2004,637444615419
+Australie,AU,2005,660372251170
+Australie,AU,2006,665765193370
+Australie,AU,2007,717323439618
+Australie,AU,2008,736328339554
+Australie,AU,2009,783267357273
+Australie,AU,2010,762851967000
+Australie,AU,2011,832826454289
+Australie,AU,2012,830096856658
+Australie,AU,2013,845790921389
+Australie,AU,2014,923893999995
+Australie,AU,2015,920772319749
+Australie,AU,2016,963884535847
+Australie,AU,2017,1014941734169
+Australie,AU,2018,1025149741526
+Australie,AU,2019,1131475525379
+Australie,AU,2020,1255882540330
+Australie,AU,2021,1219631867388
+Australie,AU,2022,1209924071067
+Australie,AU,2023,1309536258493
+Australie,AU,2024,1306758777380
+Mexique,MX,1990,300000000000
+Mexique,MX,1991,309054625060
+Mexique,MX,1992,325333769398
+Mexique,MX,1993,330561849310
+Mexique,MX,1994,340084951677
+Mexique,MX,1995,338020868402
+Mexique,MX,1996,363945197704
+Mexique,MX,1997,365833143663
+Mexique,MX,1998,379950394266
+Mexique,MX,1999,381673270414
+Mexique,MX,2000,392838335551
+Mexique,MX,2001,400016857379
+Mexique,MX,2002,407417742519
+Mexique,MX,2003,401081893736
+Mexique,MX,2004,423886011147
+Mexique,MX,2005,458458873411
+Mexique,MX,2006,474379281366
+Mexique,MX,2007,500134950635
+Mexique,MX,2008,529404205927
+Mexique,MX,2009,562290494095
+Mexique,MX,2010,583170741152
+Mexique,MX,2011,602701299092
+Mexique,MX,2012,638598363780
+Mexique,MX,2013,656321571295
+Mexique,MX,2014,647161464557
+Mexique,MX,2015,663957850610
+Mexique,MX,2016,630403667899
+Mexique,MX,2017,646014978310
+Mexique,MX,2018,672847141602
+Mexique,MX,2019,722933365439
+Mexique,MX,2020,745381235226
+Mexique,MX,2021,791688486361
+Mexique,MX,2022,811463676769
+Mexique,MX,2023,798529713534
+Mexique,MX,2024,773411810705`;
+const PUBLIC='1'==='1';let AUTO=false;
+const FONT='Archivo, "Helvetica Neue", Arial, sans-serif';
+const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const DEF={mode:'race',aspect:'9:16',duration:30,pause:2,fps:30,topN:10,
+ title:'PIB des pays',subtitle:'En dollars US courants, 1990 à 2024',source:'Données fictives de démonstration',watermark:'',
+ palette:'vif',harmBase:'#2f6bff',harmRule:'comp',highlight:'',fixed:{},
+ accent:'#e4002b',seqColor:'unie',flags:true,barW:0.8,textScale:1,labelPos:'left',
+ bg1:'#0f0f10',bg2:'#1c1c1f',bgStyle:'uni',grain:false,vignette:false,
+ events:[{date:'2008',text:'Crise financière mondiale'},{date:'2020',text:'Pandémie de Covid-19'}],evPause:1.5,evColor:'#ffd400',
+ fmt:'auto',dec:1,prefix:'',suffix:' $',subject:'France'};
+const BGS=[['Noir','#0f0f10','#26262b'],['Bleu nuit','#0b1a2e','#1d3a5f'],['Prune','#1a0b2e','#4a1d63'],['Forêt','#0b1f17','#1f4636'],['Bordeaux','#2a0a10','#5e1626'],['Ardoise','#1e2430','#3d4859'],['Blanc','#fafaf7','#e6e6e0'],['Sable','#f4ecdd','#e3cfac'],['Ciel','#eaf4fb','#bfdcf2']];
+const PAL={
+ vif:['#e4002b','#2f6bff','#ffb000','#00a86b','#9b5cff','#ff6b35','#00b7c7','#ff4fa3','#7ac943','#f5d000','#6c8ebf','#c2185b'],
+ neon:['#39ff14','#00e5ff','#ff2bd6','#ffe600','#ff6b00','#7c4dff','#00ffa3','#ff1744','#18ffff','#eeff41','#ff80ab','#b388ff'],
+ pastel:['#8ecae6','#ffb4a2','#b5e48c','#cdb4db','#ffd166','#90dbf4','#f4a261','#a0c4ff','#caffbf','#ffc6ff','#bde0fe','#fdffb6'],
+ retro:['#e63946','#f4a261','#2a9d8f','#e9c46a','#457b9d','#f28482','#84a59d','#f6bd60','#6d597a','#b56576','#355070','#eaac8b'],
+ tiktok:['#25f4ee','#fe2c55','#7b61ff','#ffd60a','#00d68f','#ff7ab6','#3a86ff','#ff9f1c','#9bf6ff','#ff4d6d','#b8f2e6','#c77dff'],
+ ocean:['#03045e','#0077b6','#00b4d8','#90e0ef','#023e8a','#48cae4','#0096c7','#ade8f4','#2a6f97','#61a5c2','#014f86','#89c2d9'],
+ feu:['#d00000','#e85d04','#faa307','#ffba08','#9d0208','#f48c06','#dc2f02','#ffd166','#6a040f','#ff7b00','#ff9e00','#e36414'],
+ sobre:['#4e79a7','#f28e2b','#e15759','#76b7b2','#59a14f','#edc948','#b07aa1','#ff9da7','#9c755f','#bab0ac','#86bcb6','#d37295']};
+const isHex=v=>typeof v=='string'&&/^#[0-9a-f]{6}$/i.test(v);
+function hexRgb(h){h=parseInt(h.slice(1),16);return [h>>16&255,h>>8&255,h&255]}
+function lum(h){const [r,g,b]=hexRgb(h).map(v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4});return 0.2126*r+0.7152*g+0.0722*b}
+const onColor=h=>lum(h)>0.36?'#111111':'#ffffff';
+function hsl2hex(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')}
+function hex2hsl(hx){let [r,g,b]=hexRgb(hx).map(v=>v/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+ if(mx!=mn){const d=mx-mn;s=l>0.5?d/(2-mx-mn):d/(mx+mn);h=mx==r?(g-b)/d+(g<b?6:0):mx==g?(b-r)/d+2:(r-g)/d+4;h*=60}return [h,s*100,l*100]}
+function harmony(base,rule){
+ const [h,s,l]=hex2hsl(base);
+ if(rule=='mono')return Array.from({length:12},(_,i)=>hsl2hex(h,clamp(s-(i%3)*12,15,100),clamp(28+((i*5)%12)*5,22,85)));
+ const hs={comp:[0,180],split:[0,150,210],analog:[0,30,-30,60],triad:[0,120,240],tetra:[0,90,180,270]}[rule]||[0,180];
+ const dl=[0,14,-14,24,-22,8];
+ return Array.from({length:12},(_,i)=>hsl2hex(h+hs[i%hs.length],clamp(s,35,100),clamp(l+dl[Math.floor(i/hs.length)%dl.length],25,80)));
+}
+const palette=()=>S.palette=='harmonie'?harmony(isHex(S.harmBase)?S.harmBase:'#2f6bff',S.harmRule):(PAL[S.palette]||PAL.vif);
+function theme(){
+ const L=S.bgStyle=='uni'?lum(S.bg1):(lum(S.bg1)+lum(S.bg2))/2,dark=L<0.4;
+ return dark?{dark,ink:'#ffffff',muted:'rgba(255,255,255,0.64)',grid:'rgba(255,255,255,0.14)',time:'rgba(255,255,255,0.2)',dim:'rgba(255,255,255,0.2)'}
+  :{dark,ink:'#141414',muted:'rgba(0,0,0,0.6)',grid:'rgba(0,0,0,0.12)',time:'rgba(0,0,0,0.16)',dim:'rgba(0,0,0,0.18)'};
+}
+let grainTile=null;
+function paintBg(c,W,H){
+ if(S.bgStyle=='uni')c.fillStyle=S.bg1;
+ else{let g;if(S.bgStyle=='vert')g=c.createLinearGradient(0,0,0,H);else if(S.bgStyle=='diag')g=c.createLinearGradient(0,0,W,H);
+  else g=c.createRadialGradient(W/2,H*0.4,0,W/2,H*0.4,Math.hypot(W,H)*0.6);
+  if(S.bgStyle=='radial'){g.addColorStop(0,S.bg2);g.addColorStop(1,S.bg1)}else{g.addColorStop(0,S.bg1);g.addColorStop(1,S.bg2)}c.fillStyle=g}
+ c.fillRect(0,0,W,H);
+ if(S.vignette){const g=c.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.hypot(W,H)*0.55);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,0.5)');c.fillStyle=g;c.fillRect(0,0,W,H)}
+ if(S.grain){
+  if(!grainTile){grainTile=document.createElement('canvas');grainTile.width=grainTile.height=256;const gc=grainTile.getContext('2d'),im=gc.createImageData(256,256);
+   for(let i=0;i<im.data.length;i+=4){const v=Math.random()<0.5?0:255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=Math.random()*34}gc.putImageData(im,0,0)}
+  c.fillStyle=c.createPattern(grainTile,'repeat');c.fillRect(0,0,W,H);
+ }
+}
+const UP='#00c37a',DOWN='#ff3b4f';
+const KEY='studio-barres-v1';
+const $=s=>document.querySelector(s);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const easeIO=f=>f<0.5?4*f*f*f:1-((-2*f+2)**3)/2;
+const easeOut=f=>1-((1-f)**3);
+
+let S={...DEF},csvText=DEMO,T=null,MAP=null,M=null,tCur=0,playing=false,t0=0;
+
+// ---------- CSV ----------
+const TIME_RE=/^\s*X?\d{4}([-\/]\d{1,2}){0,2}\s*$/;
+function detectSep(text){
+ const line=text.split(/\r?\n/).find(l=>l.trim())||'';
+ const n=ch=>line.split(ch).length-1;
+ const c=[[';',n(';')],['\t',n('\t')],[',',n(',')]].sort((a,b)=>b[1]-a[1]);
+ return c[0][1]?c[0][0]:',';
+}
+function parseCSV(text,sep){
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(q){if(ch=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch=='"')q=true;
+  else if(ch==sep){row.push(f);f=''}
+  else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&text[i+1]=='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+  else f+=ch;
+ }
+ row.push(f);rows.push(row);
+ return rows.filter(r=>r.some(c=>c.trim()!==''));
+}
+function toNum(s,sep){
+ if(s==null)return NaN;
+ s=String(s).trim().replace(/[\s  $€£%]/g,'');
+ if(!s||/^(-|na|n\/a|nan|null|\.\.)$/i.test(s))return NaN;
+ const hc=s.includes(','),hd=s.includes('.');
+ if(hc&&hd){if(s.lastIndexOf(',')>s.lastIndexOf('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'')}
+ else if(hc){if(sep===','&&/^-?\d{1,3}(,\d{3})+$/.test(s))s=s.replace(/,/g,'');else if((s.match(/,/g)||[]).length>1)s=s.replace(/,/g,'');else s=s.replace(',','.')}
+ else if(hd&&(s.match(/\./g)||[]).length>1)s=s.replace(/\./g,'');
+ const n=Number(s);return isFinite(n)?n:NaN;
+}
+function analyze(text){
+ text=text.replace(/^﻿/,'');
+ const sep=detectSep(text),all=parseCSV(text,sep);
+ if(all.length<2)throw new Error('Le fichier est vide ou illisible.');
+ const head=all[0].map((h,i)=>h.trim()||('Colonne '+(i+1)));
+ const rows=all.slice(1);
+ const timeCols=head.map((h,i)=>TIME_RE.test(h)?i:-1).filter(i=>i>=0);
+ return {head,rows,sep,wide:timeCols.length>=3,timeCols};
+}
+const colVals=(T,i)=>T.rows.map(r=>(r[i]??'').trim()).filter(v=>v!=='');
+const isIso=(T,i)=>{const v=colVals(T,i);return v.length>0&&v.every(x=>/^[A-Za-z]{2}$/.test(x))};
+const isNumC=(T,i)=>{const v=colVals(T,i);return v.length>0&&v.filter(x=>!isNaN(toNum(x,T.sep))).length>=v.length*0.9};
+function guess(T){
+ const idx=[...T.head.keys()],low=T.head.map(h=>h.toLowerCase());
+ if(T.wide){
+  const o=idx.filter(i=>!T.timeCols.includes(i));
+  const iso=o.find(i=>isIso(T,i))??-1;
+  const id=o.find(i=>i!==iso&&!isNumC(T,i))??(o.find(i=>i!==iso)??-1);
+  return {id,iso,time:-1,value:-1,ev:-1};
+ }
+ const pick=(re,ex)=>low.findIndex((h,i)=>!ex.includes(i)&&re.test(h));
+ let time=pick(/^(ann[ée]e|annee|year|date|time|temps|p[ée]riode|period|mois|month|jour|day|an)$/,[]);
+ if(time<0)time=pick(/(ann[ée]e|annee|year|date|period|p[ée]riode)/,[]);
+ if(time<0)time=idx.find(i=>{const v=colVals(T,i);return v.length&&v.every(x=>/^\d{4}$/.test(x))})??-1;
+ const iso=idx.find(i=>i!==time&&isIso(T,i))??-1;
+ let value=pick(/(valeur|value|montant|pib|gdp|total|nombre|count|score|population|ventes|sales)/,[time,iso]);
+ if(value<0){const n=idx.filter(i=>i!==time&&i!==iso&&isNumC(T,i));value=n.length?n[n.length-1]:-1}
+ const ev=pick(/(ev[ée]nement|event|annotation|note)/,[time,iso,value]);
+ const id=idx.find(i=>![time,iso,value,ev].includes(i)&&!isNumC(T,i))??-1;
+ return {id,iso,time,value,ev};
+}
+function build(T,m){
+ const recs=[],get=(r,i)=>i>=0?(r[i]??'').trim():'';
+ if(T.wide){
+  for(const r of T.rows){const id=m.id>=0?get(r,m.id):'Série';if(!id)continue;
+   for(const tc of T.timeCols)recs.push({id,time:T.head[tc].replace(/^X/,'').trim(),v:toNum(r[tc],T.sep),iso:get(r,m.iso)})}
+ }else{
+  if(m.time<0||m.value<0)throw new Error('Choisis la colonne temps et la colonne valeur.');
+  for(const r of T.rows){const id=m.id>=0?get(r,m.id):'Série',time=get(r,m.time);if(!id||!time)continue;
+   recs.push({id,time,v:toNum(r[m.value],T.sep),iso:get(r,m.iso),ev:(m.ev??-1)>=0?get(r,m.ev):''})}
+ }
+ const ts=[...new Set(recs.map(r=>r.time))];
+ const dkey=t=>{let x;if(x=t.match(/^(\d{4})[-\/](\d{1,2})(?:[-\/](\d{1,2}))?/))return +x[1]*1e4+ +x[2]*100+ +(x[3]||1);
+  if(x=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/))return +x[3]*1e4+ +x[2]*100+ +x[1];return NaN};
+ let times=ts;
+ if(ts.every(t=>/^-?\d+([.,]\d+)?$/.test(t)))times=[...ts].sort((a,b)=>toNum(a)-toNum(b));
+ else if(ts.every(t=>!isNaN(dkey(t))))times=[...ts].sort((a,b)=>dkey(a)-dkey(b));
+ const ti=new Map(times.map((t,i)=>[t,i])),ii=new Map(),ids=[],V=[],iso={};
+ for(const r of recs){
+  if(!ii.has(r.id)){ii.set(r.id,ids.length);ids.push(r.id);V.push(new Array(times.length).fill(NaN))}
+  const k=ii.get(r.id);
+  if(/^[A-Za-z]{2}$/.test(r.iso))iso[r.id]=r.iso.toUpperCase();
+  if(!isNaN(r.v)){const j=ti.get(r.time);V[k][j]=(isNaN(V[k][j])?0:V[k][j])+r.v}
+ }
+ if(!ids.length||!times.length)throw new Error('Aucune valeur exploitable trouvée.');
+ if(!V.some(a=>a.some(v=>!isNaN(v))))throw new Error('La colonne valeur ne contient pas de nombres.');
+ const raw=V.map(a=>a.slice());
+ for(const a of V){const ok=a.map((v,i)=>isNaN(v)?-1:i).filter(i=>i>=0);
+  for(let q=0;q<ok.length-1;q++){const i0=ok[q],i1=ok[q+1];for(let i=i0+1;i<i1;i++)a[i]=a[i0]+(a[i1]-a[i0])*(i-i0)/(i1-i0)}}
+ const R=ids.map(()=>new Array(times.length).fill(ids.length+1));
+ for(let j=0;j<times.length;j++){
+  ids.map((_,k)=>k).filter(k=>V[k][j]>0).sort((a,b)=>V[b][j]-V[a][j]).forEach((k,r)=>R[k][j]=r+1);
+ }
+ const csvEv=[],sk=new Set();for(const r of recs)if(r.ev){const k=r.time+'|'+r.ev;if(!sk.has(k)){sk.add(k);csvEv.push({date:r.time,text:r.ev})}}
+ return {ids,times,V,R,raw,iso,csvEv};
+}
+
+// ---------- formats ----------
+function fmt(x,d=S.dec){
+ d=+d;const en=S.fmt.endsWith('_en'),loc=en?'en-US':'fr-FR';
+ const nf=v=>v.toLocaleString(loc,{minimumFractionDigits:d,maximumFractionDigits:d});
+ const a=Math.abs(x);let s;
+ if(S.fmt=='auto'||S.fmt=='auto_en'){
+  const U=en?[[1e12,'T'],[1e9,'B'],[1e6,'M'],[1e3,'K']]:[[1e12,' T'],[1e9,' Md'],[1e6,' M'],[1e3,' k']];
+  const h=U.find(([b])=>a>=b);s=h?nf(x/h[0])+h[1]:nf(x);
+ }else if(S.fmt=='pct')s=nf(x)+(en?'%':' %');
+ else s=nf(x);
+ return S.prefix+s+S.suffix;
+}
+function tickFmt(v,step){
+ if(S.fmt=='auto'||S.fmt=='auto_en'){
+  const a=Math.max(Math.abs(v),step),b=[1e12,1e9,1e6,1e3,1].find(b=>a>=b)||1;
+  const d=Number.isInteger(+(step/b).toFixed(6))?0:(Number.isInteger(+(step*10/b).toFixed(6))?1:2);
+  return fmt(v,Math.min(d,2));
+ }
+ return fmt(v,Number.isInteger(+step.toFixed(6))?0:Math.min(2,Math.max(0,-Math.floor(Math.log10(step)))));
+}
+function nice(lo,hi,n=4){
+ const span=hi-lo||1,raw=span/n,p=10**Math.floor(Math.log10(raw)),m=raw/p;
+ const st=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];
+ for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-9;v+=st)out.push(+v.toPrecision(12));
+ return {ticks:out,step:st};
+}
+const flag=iso=>String.fromCodePoint(...[...iso].map(c=>0x1F1E6+c.charCodeAt(0)-65));
+function wrap(c,text,maxW,maxLines){
+ const words=String(text).split(/\s+/),lines=[];let cur='';
+ for(const w of words){const t=cur?cur+' '+w:w;if(c.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}
+ if(cur)lines.push(cur);
+ if(lines.length>maxLines){const keep=lines.slice(0,maxLines);keep[maxLines-1]=fit(c,lines.slice(maxLines-1).join(' '),maxW);return keep}
+ return lines;
+}
+function fit(c,t,w){if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+function rrect(c,x,y,w,h,r,side){
+ r=Math.max(0,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));c.beginPath();
+ if(side=='right'){c.moveTo(x,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);c.lineTo(x,y+h)}
+ else{c.moveTo(x,y+h);c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);c.lineTo(x+w,y+h)}
+ c.closePath();c.fill();
+}
+function dims(a){return {'9:16':[1080,1920],'4:5':[1080,1350],'1:1':[1080,1080],'16:9':[1920,1080]}[a]||[1080,1920]}
+
+// ---------- drawing ----------
+function rbox(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fill()}
+// ---------- events ----------
+function parseEvents(txt){
+ return String(txt).split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+  const m=l.match(/^(.+?)\s*[:;|–—]\s*(.+)$/)||l.match(/^(\S+)\s+-\s+(.+)$/);
+  return m?{date:m[1].trim(),text:m[2].trim()}:null}).filter(Boolean);
+}
+const evText=evs=>evs.map(e=>e.date+' : '+e.text).join('\n');
+function allEvents(){
+ const out=[],seen=new Set();
+ for(const e of [...(S.events||[]),...(M&&M.csvEv||[])]){const k=e.date+'|'+e.text;if(!seen.has(k)){seen.add(k);out.push(e)}}
+ return out;
+}
+function matchIdx(date,labels){
+ const d=String(date).trim();let k=labels.indexOf(d);if(k>=0)return k;
+ const n=toNum(d),ln=labels.map(l=>toNum(l));
+ if(isNaN(n)||ln.some(isNaN))return -1;
+ if(n<Math.min(...ln)||n>Math.max(...ln))return -1;
+ let best=0;ln.forEach((v,i)=>{if(Math.abs(v-n)<Math.abs(ln[best]-n))best=i});return best;
+}
+const subjIdx=()=>Math.max(0,M.ids.indexOf(S.subject));
+const seqPts=k0=>M.times.map((t,i)=>({t,v:M.raw[k0][i]})).filter(p=>!isNaN(p.v));
+function stops(){
+ if(!M)return [];const evs=allEvents();if(!evs.length)return [];
+ let labels,aOf;
+ if(S.mode=='seq'){labels=seqPts(subjIdx()).map(p=>p.t);const N=labels.length;aOf=k=>S.duration*(k+1)/N}
+ else{labels=M.times;const nT=labels.length;aOf=k=>nT>1?S.duration*k/(nT-1):0}
+ const by=new Map();
+ for(const e of evs){const k=matchIdx(e.date,labels);if(k<0)continue;if(!by.has(k))by.set(k,[]);by.get(k).push(e)}
+ return [...by.entries()].sort((a,b)=>a[0]-b[0]).map(([k,es])=>({k,a:aOf(k),es}));
+}
+function warp(t,st){
+ const P=+S.evPause;let off=0,last=null;
+ for(const s of st){const s0=s.a+off;if(t<s0)break;if(t<s0+P)return {a:s.a,ev:s,alpha:clamp((t-s0)/0.25,0,1)};off+=P;last={s,end:s0+P}}
+ let ev=null,alpha=0;
+ if(last){const d=t-last.end,hold=P>0?0.8:1.8;if(d<hold){ev=last.s;alpha=Math.min(P>0?1:clamp(d/0.25,0,1),clamp((hold-d)/0.3,0,1))}}
+ return {a:t-off,ev,alpha};
+}
+function caption(c,L,ev,alpha,where,yTop){
+ if(!ev||alpha<=0)return;
+ const {u,ts}=L,fs=38*u*ts,pad=24*u,maxW=L.w*(where=='br'?0.72:0.84);
+ c.save();c.globalAlpha=alpha;c.textAlign='left';c.textBaseline='alphabetic';
+ c.font=`600 ${fs}px ${FONT}`;const body=wrap(c,ev.es.map(e=>e.text).join(' · '),maxW-2*pad,3);
+ const bw=Math.max(...body.map(l=>c.measureText(l).width));
+ const df=fs*0.78;c.font=`800 ${df}px ${FONT}`;const dw=c.measureText(ev.es[0].date).width;
+ const w=Math.max(bw,dw)+2*pad,h=pad+df+12*u+body.length*fs*1.18+pad*0.7;
+ let x=where=='br'?L.x+L.w-w:L.x,y=where=='br'?yTop-h:yTop;
+ y+=(1-alpha)*24*u;
+ c.fillStyle=S.evColor;rbox(c,x,y,w,h,14*u);
+ const tc=onColor(isHex(S.evColor)?S.evColor:'#ffd400');c.fillStyle=tc;
+ c.font=`800 ${df}px ${FONT}`;c.fillText(ev.es[0].date,x+pad,y+pad+df*0.85);
+ c.font=`600 ${fs}px ${FONT}`;body.forEach((l,i)=>c.fillText(l,x+pad,y+pad+df+12*u+(i+0.85)*fs*1.18));
+ c.restore();
+}
+
+// ---------- drawing ----------
+function layout(c,W,H,TH){
+ const u=Math.min(W,H)/1080,ts=+S.textScale,tall=S.aspect=='9:16';
+ const pad={l:64*u,r:(tall?110:70)*u,t:(tall?150:70)*u,b:(tall?310:64)*u};
+ paintBg(c,W,H);
+ const cw=W-pad.l-pad.r;let y=pad.t;
+ c.textAlign='left';c.textBaseline='alphabetic';
+ if(S.title){const fs=66*u*ts;c.font=`800 ${fs}px ${FONT}`;c.fillStyle=TH.ink;
+  for(const l of wrap(c,S.title,cw,2)){y+=fs;c.fillText(l,pad.l,y);y+=fs*0.12}y+=6*u}
+ if(S.subtitle){const fs=36*u*ts;c.font=`400 ${fs}px ${FONT}`;c.fillStyle=TH.muted;
+  for(const l of wrap(c,S.subtitle,cw,2)){y+=fs;c.fillText(l,pad.l,y);y+=fs*0.22}}
+ y+=34*u;
+ let yb=H-pad.b;const ffs=26*u*ts;
+ if(S.source||S.watermark){
+  c.fillStyle=TH.muted;
+  if(S.source){c.font=`400 ${ffs}px ${FONT}`;c.textAlign='left';c.fillText(fit(c,S.source,cw*(S.watermark?0.6:1)),pad.l,yb)}
+  if(S.watermark){c.font=`700 ${ffs*1.1}px ${FONT}`;c.textAlign='right';c.fillText(fit(c,S.watermark,cw*0.38),pad.l+cw,yb)}
+  yb-=ffs+34*u;
+ }
+ return {u,ts,x:pad.l,y,w:cw,h:yb-y};
+}
+let nameCache={key:'',w:0};
+function colorOf(id,k,pal,TH){
+ if(S.highlight&&id!==S.highlight&&M.ids.includes(S.highlight))return null;
+ const f=S.fixed&&S.fixed[id];return isHex(f)?f:pal[k%pal.length];
+}
+function drawRace(c,W,H,q,TH,w){
+ const L=layout(c,W,H,TH),{u,ts}=L,n=Math.min(+S.topN,M.ids.length),nT=M.times.length;
+ const tt=q*(nT-1);let i=Math.min(Math.floor(tt),Math.max(nT-2,0));const f=nT>1?tt-i:0,j=Math.min(i+1,nT-1),fe=easeIO(f);
+ const bars=[];
+ M.ids.forEach((id,k)=>{
+  const a=M.V[k][i],b=M.V[k][j],va=isNaN(a)?0:a,vb=isNaN(b)?0:b,v=va+(vb-va)*f;
+  const ra=Math.min(M.R[k][i],n+1),rb=Math.min(M.R[k][j],n+1),pos=ra+(rb-ra)*fe;
+  if(pos<n+1&&v>0)bars.push({id,k,v,pos,al:clamp(n+1-pos,0,1)});
+ });
+ const vis=bars.filter(b=>b.pos<=n+0.5),xmax=Math.max(1e-9,...vis.map(b=>b.v));
+ const tickH=44*u*ts,y0=L.y+tickH,rowH=(L.h-tickH)/n,bh=rowH*S.barW;
+ const lf=Math.min(rowH*0.4,44*u)*ts,inside=S.labelPos=='inside';
+ const hasF=S.flags&&Object.keys(M.iso).length>0,ef=bh*0.7;
+ c.font=`${ef}px ${EMOJI}`;const fw=hasF?c.measureText(flag('FR')).width:0;
+ const ck=lf+'|'+M.ids.length+'|'+M.ids[0];
+ if(nameCache.key!=ck){c.font=`700 ${lf}px ${FONT}`;nameCache={key:ck,w:Math.max(...M.ids.map(s=>c.measureText(s).width))}}
+ const lw=inside?0:Math.min(L.w*0.42,nameCache.w+20*u+(hasF?fw+10*u:0));
+ const vf=lf*0.95;c.font=`600 ${vf}px ${FONT}`;
+ const vs=c.measureText(fmt(xmax)).width+26*u;
+ const bx=L.x+lw,bmax=Math.max(10,L.w-lw-vs);
+ const yf=Math.min(170*u*ts,L.h*0.16);
+ c.font=`800 ${yf}px ${FONT}`;c.fillStyle=TH.time;c.textAlign='right';c.textBaseline='alphabetic';
+ c.fillText(M.times[f<0.5?i:j],L.x+L.w,L.y+L.h-8*u);
+ const {ticks,step}=nice(0,xmax,4);
+ c.font=`500 ${28*u*ts}px ${FONT}`;c.textAlign='center';
+ for(const v of ticks){if(v>xmax)continue;const X=bx+v/xmax*bmax;
+  c.fillStyle=TH.grid;c.fillRect(X-1*u,y0-6*u,2*u,L.y+L.h-y0+6*u);
+  if(v>0){c.fillStyle=TH.muted;c.fillText(tickFmt(v,step),X,y0-14*u)}}
+ bars.sort((a,b)=>b.pos-a.pos);
+ const pal=palette();
+ for(const b of bars){
+  const Y=y0+(b.pos-1)*rowH+(rowH-bh)/2,len=Math.max(2*u,b.v/xmax*bmax),cy=Y+bh/2;
+  const col=colorOf(b.id,b.k,pal,TH),dim=!col,fl=hasF&&M.iso[b.id]?flag(M.iso[b.id]):'';
+  c.globalAlpha=b.al;
+  c.fillStyle=col||TH.dim;rrect(c,bx,Y,len,bh,Math.min(bh*0.18,10*u),'right');
+  c.textBaseline='middle';
+  let fs=lf;c.font=`700 ${fs}px ${FONT}`;let nw=c.measureText(b.id).width;
+  let x=bx+len+12*u;
+  if(!inside){
+   const room=lw-16*u-(fl?fw+10*u:0);if(nw>room){fs*=room/nw;c.font=`700 ${fs}px ${FONT}`;nw=room}
+   c.fillStyle=dim?TH.muted:TH.ink;c.textAlign='right';c.fillText(b.id,bx-12*u,cy);
+   if(fl){c.font=`${ef}px ${EMOJI}`;c.fillText(fl,bx-12*u-nw-10*u,cy+bh*0.04)}
+  }else{
+   const cw=(fl?fw+10*u:0)+nw,inBar=cw+24*u<=len;
+   let tx=inBar?bx+12*u:x;c.textAlign='left';
+   if(fl){c.font=`${ef}px ${EMOJI}`;c.fillText(fl,tx,cy+bh*0.04);tx+=fw+10*u}
+   c.font=`700 ${fs}px ${FONT}`;c.fillStyle=inBar?(dim?TH.ink:onColor(col)):(dim?TH.muted:TH.ink);c.fillText(b.id,tx,cy);
+   if(!inBar)x=tx+nw+14*u;
+  }
+  c.textAlign='left';c.font=`600 ${vf}px ${FONT}`;c.fillStyle=dim?TH.muted:TH.ink;c.fillText(fmt(b.v),x,cy);
+ }
+ c.globalAlpha=1;
+ caption(c,L,w.ev,w.alpha,'br',L.y+L.h-yf-34*u);
+}
+function drawSeq(c,W,H,q,TH,w,st){
+ const L=layout(c,W,H,TH),{u,ts}=L;
+ const k0=subjIdx(),id=M.ids[k0],pts=seqPts(k0),N=pts.length;
+ if(!N){c.fillStyle=TH.muted;c.font=`500 ${36*u}px ${FONT}`;c.fillText('Aucune valeur pour ce sujet.',L.x,L.y+60*u);return}
+ const p=q*N,cur=clamp(Math.ceil(p)-1,0,N-1);
+ const g=pts.map((_,k)=>easeOut(clamp(p-k,0,1))),hs=pts.map((pt,k)=>k>0?pts[k-1].v+(pt.v-pts[k-1].v)*g[k]:pt.v*g[0]);
+ let y=L.y;const hf=112*u*ts;let x=L.x;
+ c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=TH.ink;
+ if(S.flags&&M.iso[id]){c.font=`${hf*0.78}px ${EMOJI}`;c.fillText(flag(M.iso[id]),x,y+hf*0.88);x+=c.measureText(flag(M.iso[id])).width+18*u}
+ const col=k=>S.seqColor=='hb'&&k>0?(pts[k].v>=pts[k-1].v?UP:DOWN):S.accent;
+ const hval=hs[cur];
+ c.font=`800 ${hf}px ${FONT}`;c.fillStyle=col(cur);const hv=fmt(hval);
+ const hw=Math.min(c.measureText(hv).width,L.w-(x-L.x));c.fillText(hv,x,y+hf*0.88,L.w-(x-L.x));x+=hw+20*u;
+ c.font=`700 ${48*u*ts}px ${FONT}`;c.fillStyle=TH.muted;
+ if(x+c.measureText(pts[cur].t).width<=L.x+L.w)c.fillText(pts[cur].t,x,y+hf*0.88);
+ y+=hf*1.02;
+ if(cur>0&&pts[0].v!==0){
+  const ch=(hval-pts[0].v)/Math.abs(pts[0].v)*100,en=S.fmt.endsWith('_en');
+  const s=(ch>=0?'+':'−')+Math.abs(ch).toLocaleString(en?'en-US':'fr-FR',{maximumFractionDigits:Math.abs(ch)<10?1:0})+(en?'%':' %')+(en?' since ':' depuis ')+pts[0].t;
+  c.font=`700 ${36*u*ts}px ${FONT}`;c.fillStyle=ch>=0?UP:DOWN;c.fillText(s,L.x,y+36*u*ts);
+ }
+ y+=36*u*ts+40*u;
+ const seen=pts.map((pt,k)=>k==0?pt.v:(p>k?hs[k]:pts[0].v)),vmax=Math.max(0,...seen),vmin=Math.min(0,...seen);
+ const span=(vmax-vmin)||1,top=vmax+span*0.16,bot=vmin<0?vmin-span*0.08:0;
+ const {ticks,step}=nice(bot,vmax,4);
+ const af=24*u*ts;c.font=`500 ${af}px ${FONT}`;
+ const axW=Math.max(...ticks.map(v=>c.measureText(tickFmt(v,step)).width))+16*u;
+ const tlh=46*u*ts,px=L.x+axW,pw=L.w-axW,py=y,ph=L.y+L.h-y-tlh;
+ if(ph<40*u)return;
+ const Y=v=>py+ph-(v-bot)/(top-bot)*ph;
+ c.textAlign='right';c.textBaseline='middle';
+ for(const v of ticks){const yy=Y(v);if(yy<py-2)continue;c.fillStyle=TH.grid;c.fillRect(px,yy-1*u,pw,2*u);c.fillStyle=TH.muted;c.fillText(tickFmt(v,step),px-12*u,yy)}
+ const Sx=Math.max(Math.min(N,6),p),sw=pw/Sx,bw=sw*S.barW;
+ c.font=`600 ${26*u*ts}px ${FONT}`;
+ const tw=Math.max(...pts.map(pt=>c.measureText(pt.t).width)),stepT=Math.max(1,Math.ceil((tw+14*u)/sw));
+ c.font=`800 ${32*u*ts}px ${FONT}`;const curW=c.measureText(fmt(hs[cur])).width;
+ const marks=new Map(st.map(s=>[s.k,s]));
+ for(let k=0;k<N&&k<p;k++){
+  const cx=px+(k+0.5)*sw,a=clamp((p-k)*4,0,1),y1=Y(hs[k]),y0=Y(0);
+  c.globalAlpha=a*(k==cur||S.seqColor=='hb'?1:0.62);
+  c.fillStyle=col(k);
+  if(hs[k]>=0)rrect(c,cx-bw/2,y1,bw,y0-y1,Math.min(bw*0.16,10*u),'top');else c.fillRect(cx-bw/2,y0,bw,y1-y0);
+  c.globalAlpha=a;
+  if(k==cur||(k%stepT==0&&Math.abs(k-cur)>=stepT)){c.font=`${k==cur?700:500} ${26*u*ts}px ${FONT}`;c.fillStyle=k==cur?TH.ink:TH.muted;c.textAlign='center';c.textBaseline='top';c.fillText(pts[k].t,cx,py+ph+12*u)}
+  const vfs=(k==cur?32:Math.min(28,sw/u*0.34))*u*ts;c.font=`${k==cur?800:600} ${vfs}px ${FONT}`;
+  const vt=fmt(hs[k]),vw=c.measureText(vt).width;
+  const clash=k!=cur&&Math.abs(k-cur)*sw<(curW+vw)/2+8*u;
+  const showV=k==cur||(vw<=sw*0.96&&!clash);
+  if(showV){c.fillStyle=TH.ink;c.textAlign='center';c.textBaseline='alphabetic';
+   c.fillText(vt,clamp(cx,px+vw/2,px+pw-vw/2),hs[k]>=0?y1-10*u:y1+vfs+8*u)}
+  const m=marks.get(k);
+  if(m&&p>=k+1){const act=w.ev===m,r=(act?13:8)*u*ts,my=Math.min(y1,y0)-10*u-(showV?vfs:0)-r-10*u;
+   c.fillStyle=S.evColor;c.beginPath();c.arc(cx,my,r,0,Math.PI*2);c.fill();
+   c.fillRect(cx-1.5*u,my+r,3*u,Math.max(0,Math.min(y1,y0)-(showV?vfs+16*u:6*u)-my-r))}
+ }
+ c.globalAlpha=1;
+ c.fillStyle=TH.grid;c.fillRect(px,Y(0)-1.5*u,pw,3*u);
+ caption(c,L,w.ev,w.alpha,'top',py);
+}
+function draw(c,W,H,t){
+ const TH=theme(),st=stops(),w=warp(t,st),q=S.duration>0?clamp(w.a/S.duration,0,1):1;
+ c.save();
+ if(S.mode=='seq')drawSeq(c,W,H,q,TH,w,st);else drawRace(c,W,H,q,TH,w);
+ c.restore();
+}
+
+// ---------- preview ----------
+const cv=$('#cv'),cx=cv.getContext('2d'),scrub=$('#scrub');
+const total=()=>+S.duration+ +S.pause+stops().length*S.evPause;
+function render(){
+ if(!M)return;
+ const [W,H]=dims(S.aspect);if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}
+ draw(cx,W,H,tCur);
+ scrub.value=Math.round(tCur/total()*1000);
+ $('#tl').textContent=tCur.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' / '+total()+' s';
+}
+function loop(now){if(!playing)return;tCur=(now-t0)/1000;if(tCur>=total()){tCur=total();setPlay(false)}render();if(playing)requestAnimationFrame(loop)}
+function setPlay(on){playing=on;$('#play').textContent=on?'❚❚':'▶';$('#play').setAttribute('aria-label',on?'Pause':'Lecture');
+ if(on){if(tCur>=total())tCur=0;t0=performance.now()-tCur*1000;requestAnimationFrame(loop)}}
+$('#play').addEventListener('click',()=>setPlay(!playing));
+scrub.addEventListener('input',()=>{setPlay(false);tCur=scrub.value/1000*total();render()});
+
+// ---------- settings UI ----------
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({S,map:MAP,csv:csvText.length<2e6?csvText:null}))}catch(e){}}
+function sw(el,cols){el.replaceChildren(...cols.map(h=>{const i=document.createElement('i');i.style.background=h;return i}))}
+function evStatus(){
+ const st=stops(),n=allEvents().length,used=st.reduce((a,s)=>a+s.es.length,0),csvN=M&&M.csvEv?M.csvEv.length:0;
+ $('#ev-st').textContent=n?`${used} événement${used>1?'s':''} placé${used>1?'s':''}`+(n>used?` · ${n-used} sans période correspondante`:'')+(csvN?` · ${csvN} venant du CSV`:''):'Aucun événement.';
+}
+function syncLists(){
+ if(!M)return;
+ const hl=$('#highlight');hl.replaceChildren(new Option('— aucun —',''),...M.ids.map(id=>new Option(id,id)));hl.value=M.ids.includes(S.highlight)?S.highlight:'';
+ const fx=$('#fx-id'),keep=fx.value;fx.replaceChildren(...M.ids.map(id=>new Option(id,id)));if(M.ids.includes(keep))fx.value=keep;
+ const list=$('#fx-list');list.replaceChildren();
+ for(const [id,col] of Object.entries(S.fixed||{})){if(!isHex(col))continue;
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Retirer la couleur fixe de '+id);
+  const d=document.createElement('b');d.style.background=col;b.append(d,document.createTextNode(id+' ×'));
+  b.addEventListener('click',()=>{delete S.fixed[id];syncLists();render();persist()});list.append(b)}
+}
+function syncUI(){
+ for(const el of document.querySelectorAll('[data-k]')){const k=el.dataset.k;if(el.type=='checkbox')el.checked=!!S[k];else el.value=S[k]}
+ for(const k of ['duration','pause','topN','barW','textScale','evPause']){const o=$('#o-'+k);if(o)o.textContent=['duration','pause','evPause'].includes(k)?S[k]+' s':k=='topN'?S[k]:Math.round(S[k]*100)+' %'}
+ $('#mode-'+S.mode).checked=true;
+ const seq=S.mode=='seq';
+ document.querySelectorAll('.race-only').forEach(e=>e.classList.toggle('hide',seq));
+ document.querySelectorAll('.seq-only').forEach(e=>e.classList.toggle('hide',!seq));
+ $('#harm-w').classList.toggle('hide',seq||S.palette!='harmonie');
+ $('#subj-w').classList.toggle('hide',!seq);
+ sw($('#pal-prev'),palette());
+ if(document.activeElement!==$('#events'))$('#events').value=evText(S.events||[]);
+ syncLists();evStatus();
+}
+for(const el of document.querySelectorAll('[data-k]')){
+ el.addEventListener(el.type=='checkbox'||el.tagName=='SELECT'||el.type=='color'?'change':'input',()=>{
+  const k=el.dataset.k;
+  S[k]=el.type=='checkbox'?el.checked:(el.type=='range'||['fps','dec'].includes(k))?+el.value:el.value;
+  if(k=='grain')grainTile=null;
+  tCur=Math.min(tCur,total());
+  syncUI();render();persist();
+ });
+}
+for(const r of document.querySelectorAll('input[name=mode]'))r.addEventListener('change',()=>{S.mode=r.value;tCur=Math.min(tCur,total());syncUI();render();persist()});
+$('#reset').addEventListener('click',()=>{const keep=S.subject;S={...DEF,subject:keep,fixed:{},events:[...DEF.events]};syncUI();render();persist()});
+$('#events').addEventListener('input',e=>{S.events=parseEvents(e.target.value);tCur=Math.min(tCur,total());evStatus();render();persist()});
+$('#events').addEventListener('blur',()=>syncUI());
+$('#highlight').addEventListener('change',e=>{S.highlight=e.target.value;render();persist()});
+$('#fx-add').addEventListener('click',()=>{const id=$('#fx-id').value,col=$('#fx-col').value;if(!id||!isHex(col))return;S.fixed={...(S.fixed||{}),[id]:col};syncLists();render();persist()});
+$('#bg-sw').replaceChildren(...BGS.map(([n,a,b])=>{const bt=document.createElement('button');bt.type='button';bt.setAttribute('aria-label','Fond '+n);bt.title=n;
+ bt.style.background=`linear-gradient(135deg,${a},${b})`;bt.addEventListener('click',()=>{S.bg1=a;S.bg2=b;syncUI();render();persist()});return bt}));
+
+// ---------- config ----------
+const CFG_SKIP=new Set(['subject']);
+function cfgExport(withData){
+ const o={};for(const k of Object.keys(DEF))o[k]=S[k];
+ if(withData&&T){o.data=csvText;const nm=i=>i>=0?T.head[i]:null;o.mapping={id:nm(MAP.id),iso:nm(MAP.iso),time:nm(MAP.time),value:nm(MAP.value),event:nm(MAP.ev??-1)}}
+ return JSON.stringify(o,null,1);
+}
+function cfgApply(txt){
+ txt=String(txt).trim().replace(/^```(?:json)?\s*/i,'').replace(/```$/,'').trim();
+ txt=txt.replace(/[“”«»]/g,'"').replace(/[‘’]/g,"'");
+ let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Le bloc n\'est pas lisible ('+e.message+'). Vérifie qu\'il est copié en entier, de { à }.')}
+ if(!o||typeof o!='object'||Array.isArray(o))throw new Error('Le bloc doit commencer par { et finir par }.');
+ const N={...S},bad=[],ign=[];let n=0;
+ for(const [k,v] of Object.entries(o)){
+  if(k=='data'||k=='mapping')continue;
+  if(!(k in DEF)){ign.push(k);continue}
+  const d=DEF[k],el=document.getElementById(k);
+  if(k=='events'){
+   const ev=typeof v=='string'?parseEvents(v):Array.isArray(v)?v.map(e=>typeof e=='string'?parseEvents(e)[0]:e&&e.date!=null&&e.text!=null?{date:String(e.date),text:String(e.text)}:null):null;
+   if(!ev||ev.some(e=>!e)){bad.push(k);continue}N.events=ev;n++;continue}
+  if(k=='fixed'){if(!v||typeof v!='object'||Array.isArray(v)||Object.values(v).some(x=>!isHex(x))){bad.push(k);continue}N.fixed={...v};n++;continue}
+  if(typeof d=='number'){const x=Number(v);if(!isFinite(x)){bad.push(k);continue}
+   let y=x;if(el&&el.min!=='')y=Math.max(+el.min,y);if(el&&el.max!=='')y=Math.min(+el.max,y);
+   if(el&&el.tagName=='SELECT'&&![...el.options].some(op=>+op.value==y)){bad.push(k);continue}N[k]=y;n++;continue}
+  if(typeof d=='boolean'){if(typeof v!='boolean'){bad.push(k);continue}N[k]=v;n++;continue}
+  if(typeof d=='string'){if(typeof v!='string'){bad.push(k);continue}
+   if(el&&el.type=='color'&&!isHex(v)){bad.push(k);continue}
+   if(k=='mode'&&!['race','seq'].includes(v)){bad.push(k);continue}
+   if(el&&el.tagName=='SELECT'&&!CFG_SKIP.has(k)&&k!='highlight'&&![...el.options].some(op=>op.value==v)){bad.push(k);continue}
+   N[k]=v;n++;continue}
+ }
+ let dataMsg='';
+ if(o.data!=null){
+  let csv=o.data;
+  if(Array.isArray(csv)){
+   if(!csv.length||typeof csv[0]!='object')throw new Error('« data » doit être un texte CSV ou une liste de lignes.');
+   const keys=Array.isArray(csv[0])?null:Object.keys(csv[0]);
+   const q=x=>{x=x==null?'':String(x);return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+   csv=keys?[keys.map(q).join(';'),...csv.map(r=>keys.map(k=>q(r[k])).join(';'))].join('\n'):csv.map(r=>r.map(q).join(';')).join('\n');
+  }
+  if(typeof csv!='string')throw new Error('« data » doit être un texte CSV ou une liste de lignes.');
+  const T2=analyze(csv),m=guess(T2),mp=o.mapping||{},col=x=>x==null?-1:T2.head.indexOf(String(x));
+  for(const [a,b] of [['id','id'],['iso','iso'],['time','time'],['value','value'],['ev','event']]){if(b in mp){const i=col(mp[b]);if(mp[b]!=null&&i<0)throw new Error('Colonne introuvable dans les données : '+mp[b]);m[a]=i}}
+  build(T2,m);
+  S=N;T=null;MAP=m;
+  loadText(csv,false);dataMsg=' et les données';
+ }else S=N;
+ tCur=Math.min(total()*0.6,total());
+ syncUI();render();persist();
+ return `Config appliquée : ${n} réglage${n>1?'s':''}${dataMsg}.`+(bad.length?' Valeurs refusées : '+bad.join(', ')+'.':'')+(ign.length?' Ignoré (inconnu) : '+ign.join(', ')+'.':'');
+}
+const cfgSt=(t,err)=>{const s=$('#cfg-st');s.textContent=t;s.classList.toggle('err',!!err)};
+$('#cfg-apply').addEventListener('click',()=>{const t=$('#cfg').value;if(!t.trim()){cfgSt('Colle d\'abord un bloc de réglages.',true);return}
+ try{cfgSt(cfgApply(t))}catch(e){cfgSt(e.message,true)}});
+$('#cfg-copy').addEventListener('click',async()=>{const t=cfgExport($('#cfg-data').checked);$('#cfg').value=t;
+ try{await navigator.clipboard.writeText(t);cfgSt('Réglages copiés dans le presse-papiers.')}catch(e){$('#cfg').select();cfgSt('Réglages affichés ci-dessus : sélectionne-les et copie-les.')}});
+
+// ---------- data UI ----------
+const status=(t,err)=>{const s=$('#status');s.textContent=t;s.classList.toggle('err',!!err)};
+function fillSel(sel,val,none){
+ sel.replaceChildren();if(none)sel.add(new Option('— aucune —','-1'));
+ T.head.forEach((h,i)=>{if(!T.wide||!T.timeCols.includes(i))sel.add(new Option(h,String(i)))});sel.value=String(val);
+}
+function rebuild(){
+ try{
+  M=build(T,MAP);
+  const sel=$('#subject');sel.replaceChildren();
+  for(const id of M.ids)sel.add(new Option(id,id));
+  if(!M.ids.includes(S.subject)){let best=0,bn=-1;M.raw.forEach((a,k)=>{const n=a.filter(v=>!isNaN(v)).length;if(n>bn){bn=n;best=k}});S.subject=M.ids[best]}
+  sel.value=S.subject;syncLists();evStatus();
+  const nt=M.times.length;
+  status(`${M.ids.length} élément${M.ids.length>1?'s':''} · ${nt} période${nt>1?'s':''} (${M.times[0]} → ${M.times[nt-1]})${T.wide?' · format large':''}${Object.keys(M.iso).length?' · drapeaux':''}${M.csvEv.length?' · événements':''}`);
+  render();
+ }catch(e){status(e.message,true)}
+}
+function loadText(text,fresh){
+ try{
+  T=analyze(text);
+  if(fresh||!MAP||Math.max(MAP.id,MAP.iso,MAP.time,MAP.value)>=T.head.length)MAP=guess(T);
+  csvText=text;
+  $('#m-long').classList.toggle('hide',T.wide);
+  fillSel($('#m-id'),MAP.id,true);fillSel($('#m-iso'),MAP.iso,true);
+  if(!T.wide){fillSel($('#m-time'),MAP.time,false);fillSel($('#m-value'),MAP.value,false);fillSel($('#m-ev'),MAP.ev??-1,true)}
+  $('#m-ev-w').classList.toggle('hide',T.wide);
+  rebuild();persist();
+  return true;
+ }catch(e){status(e.message,true);return false}
+}
+for(const [sel,k] of [['#m-id','id'],['#m-iso','iso'],['#m-time','time'],['#m-value','value'],['#m-ev','ev']])
+ $(sel).addEventListener('change',e=>{MAP[k]=+e.target.value;rebuild();persist()});
+$('#subject').addEventListener('change',e=>{S.subject=e.target.value;tCur=Math.min(tCur,total());render();persist()});
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ if(/\.(xlsx|xls|numbers)$/i.test(f.name)){status('Exporte d\'abord ce fichier en CSV (Partager › Exporter › CSV dans Numbers).',true);return}
+ const txt=await f.text();if(loadText(txt,true)){tCur=total()*0.6;render()}e.target.value=''});
+$('#demo').addEventListener('click',()=>{S.subject='France';loadText(DEMO,true)});
+$('#usepaste').addEventListener('click',()=>{const t=$('#paste').value;if(!t.trim()){status('Colle d\'abord des données dans la zone ci-dessus.',true);return}if(loadText(t,true))$('#paste').value=''});
+
+// ---------- export ----------
+let DL=null,job=null,blobURL=null;
+try{window.claude?.use?.('downloads')?.then(d=>{DL=d}).catch(()=>{})}catch(e){}
+const ov=$('#ov');
+function ovState(st){
+ $('#ov-run').classList.toggle('hide',st!='run');
+ $('#ov-vid').classList.toggle('hide',st!='done');
+ $('#ov-save').classList.toggle('hide',st!='done'||!DL);
+ $('#ov-link').classList.toggle('hide',st!='done'||!!DL);
+ $('#ov-close').textContent=st=='run'?'Annuler':'Fermer';
+ $('#ov-h').textContent=st=='run'?'Création de la vidéo':st=='done'?'Vidéo prête':'Export impossible';
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fname=()=>((S.title||'video').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'video')+'.mp4';
+async function pickCodec(W,H,fps,br){
+ for(const codec of ['avc1.640033','avc1.640032','avc1.640028','avc1.4d0033','avc1.4d0028','avc1.42e033','avc1.42e028']){
+  try{const r=await VideoEncoder.isConfigSupported({codec,width:W,height:H,bitrate:br,framerate:fps});if(r.supported)return codec}catch(e){}
+ }
+ return null;
+}
+async function exportWC(W,H){
+ const fps=+S.fps,N=Math.max(2,Math.round(total()*fps)),br=fps>30?14e6:9e6;
+ const codec=await pickCodec(W,H,fps,br);if(!codec)return null;
+ const off=document.createElement('canvas');off.width=W;off.height=H;const oc=off.getContext('2d');
+ const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'});
+ let err=null;
+ const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{err=e}});
+ enc.configure({codec,width:W,height:H,bitrate:br,framerate:fps});
+ const t0=performance.now();
+ for(let i=0;i<N;i++){
+  if(job.cancel){enc.close();return 'cancel'}
+  if(err)throw err;
+  draw(oc,W,H,i/fps);
+  const vf=new VideoFrame(off,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+  enc.encode(vf,{keyFrame:i%(fps*2)==0});vf.close();
+  while(enc.encodeQueueSize>6)await sleep(2);
+  if(i%5==0){progress(i/N,t0);await sleep(0)}
+ }
+ await enc.flush();if(err)throw err;enc.close();
+ muxer.finalize();
+ return {blob:new Blob([muxer.target.buffer],{type:'video/mp4'}),ext:'mp4'};
+}
+async function exportMR(W,H){
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)return null;
+ const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!type)return null;
+ const fps=+S.fps,off=document.createElement('canvas');off.width=W;off.height=H;const oc=off.getContext('2d');
+ draw(oc,W,H,0);
+ const stream=off.captureStream(fps),rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:9e6}),parts=[];
+ rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+ const done=new Promise(r=>rec.onstop=r);
+ rec.start(500);const st=performance.now(),dur=total()*1000;
+ await new Promise(res=>{const f=()=>{const el=performance.now()-st;if(job.cancel||el>=dur){draw(oc,W,H,total());res();return}draw(oc,W,H,el/1000);progress(el/dur,st,true);requestAnimationFrame(f)};requestAnimationFrame(f)});
+ await sleep(300);rec.stop();await done;stream.getTracks().forEach(t=>t.stop());
+ if(job.cancel)return 'cancel';
+ const ext=type.includes('mp4')?'mp4':'webm';
+ return {blob:new Blob(parts,{type:type.split(';')[0]}),ext};
+}
+function progress(fr,t0,rt){
+ $('#ov-bar').style.width=(fr*100).toFixed(1)+'%';
+ const el=(performance.now()-t0)/1000,left=fr>0.03?el/fr-el:null;
+ $('#ov-txt').textContent=Math.round(fr*100)+' %'+(left!=null?' · encore environ '+Math.max(1,Math.round(left))+' s':'')+(rt?' · enregistrement en temps réel':'');
+}
+let result=null;
+$('#go').addEventListener('click',async()=>{
+ if(!M)return;
+ setPlay(false);
+ job={cancel:false};result=null;
+ if(blobURL){URL.revokeObjectURL(blobURL);blobURL=null}
+ $('#ov-msg').textContent='';$('#ov-bar').style.width='0';$('#ov-txt').textContent='Préparation…';
+ ovState('run');ov.classList.remove('hide');
+ try{await document.fonts.load(`800 40px Archivo`);await document.fonts.load(`600 40px Archivo`)}catch(e){}
+ const [W,H]=dims(S.aspect);
+ try{
+  let r=null;
+  if(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer)r=await exportWC(W,H);
+  if(r==null)r=await exportMR(W,H);
+  if(r=='cancel'){ov.classList.add('hide');return}
+  if(!r){ovState('err');$('#ov-msg').textContent='Ce navigateur ne sait pas créer de vidéo. Mets à jour iPadOS (16.4 ou plus récent) ou utilise Safari ou Chrome à jour.';return}
+  result={...r,name:fname().replace(/mp4$/,r.ext)};
+  blobURL=URL.createObjectURL(r.blob);
+  const v=$('#ov-vid');v.src=blobURL;
+  $('#ov-link').href=blobURL;$('#ov-link').download=result.name;
+  ovState('done');document.body.dataset.state='done';
+  if(AUTO&&!DL)setTimeout(()=>$('#ov-link').click(),300);
+  $('#ov-msg').textContent=`${result.name} · ${(r.blob.size/1048576).toFixed(1).replace('.',',')} Mo`+(DL?'':' · touche Télécharger pour l\'enregistrer.');
+ }catch(e){ovState('err');document.body.dataset.state='error';$('#ov-msg').textContent='Erreur pendant l\'export : '+(e&&e.message||e)}
+});
+$('#ov-save').addEventListener('click',async()=>{
+ if(!result||!DL)return;
+ try{const r=await DL.save({filename:result.name,data:result.blob});$('#ov-msg').textContent='Vidéo enregistrée. Sur iPad, choisis « Enregistrer la vidéo » pour l\'avoir dans Photos.'}
+ catch(e){const c=e&&e.code;$('#ov-msg').textContent=c=='declined'?'Enregistrement annulé.':c=='rate_limited'?'Patiente un instant puis réessaie.':'Enregistrement impossible ici ('+(c||e.message||e)+').'}
+});
+$('#ov-close').addEventListener('click',()=>{if(job)job.cancel=true;ov.classList.add('hide');const v=$('#ov-vid');v.pause()});
+
+// ---------- direct link ----------
+function b64e(str){const b=new TextEncoder().encode(str);let bin='';for(const x of b)bin+=String.fromCharCode(x);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}
+function urlConfig(){
+ let qs;try{qs=new URLSearchParams(location.search)}catch(e){return null}
+ const c=qs.get('c'),raw=qs.get('config');
+ if(!c&&!raw)return null;
+ return {txt:c?b64d(c):raw,auto:qs.get('auto')!=='0'};
+}
+if(PUBLIC){$('#cfg-link').classList.remove('hide');
+ $('#cfg-link').addEventListener('click',async()=>{const u=location.origin+location.pathname+'?c='+b64e(JSON.stringify(JSON.parse(cfgExport($('#cfg-data').checked))));$('#cfg').value=u;
+  try{await navigator.clipboard.writeText(u);cfgSt('Lien direct copié. Il ouvre l\'app, applique ces réglages et lance l\'export.')}catch(e){$('#cfg').select();cfgSt('Lien affiché ci-dessus : sélectionne-le et copie-le.')}});
+}
+
+// ---------- start ----------
+try{const sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv){const o=sv.S||{};if(o.theme&&!o.bg1){const b={sombre:BGS[0],nuit:BGS[1],clair:BGS[6]}[o.theme]||BGS[0];o.bg1=b[1];o.bg2=b[2]}delete o.theme;S={...DEF,...o};if(!S.fixed||typeof S.fixed!='object')S.fixed={};if(!Array.isArray(S.events))S.events=[];MAP=sv.map||null;if(sv.csv)csvText=sv.csv}}catch(e){}
+syncUI();
+tCur=total()*0.6;
+if(!loadText(csvText,!MAP))loadText(DEMO,true);
+document.fonts?.ready?.then(()=>{nameCache.key='';render()});
+if(PUBLIC){let uc=null;try{uc=urlConfig()}catch(e){cfgSt('Lien direct illisible : '+e.message,true)}
+ if(uc){document.body.dataset.state='loading';
+  try{cfgSt(cfgApply(uc.txt));AUTO=uc.auto;
+   if(AUTO)Promise.race([document.fonts?.ready||Promise.resolve(),sleep(3000)]).then(()=>$('#go').click());else document.body.dataset.state='ready'}
+  catch(e){document.body.dataset.state='error';cfgSt(e.message,true);document.querySelectorAll('details').forEach(d=>d.open=d.querySelector('#cfg')!=null)}}}
+}
+</script>
+</body>
+</html>
